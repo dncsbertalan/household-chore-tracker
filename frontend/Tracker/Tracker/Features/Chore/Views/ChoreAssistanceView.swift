@@ -35,15 +35,19 @@ struct ChoreAssistanceView: View {
             }
             if let draft = viewModel.suggestion {
                 Section("Suggested chore") {
-                    Text(draft.title).font(.headline)
-                    if let description = draft.description { Text(description) }
-                    LabeledContent("Type", value: draft.pattern.label)
-                    if let date = draft.scheduledAt { LabeledContent("Scheduled", value: date.formatted()) }
-                    if let date = draft.dueAt { LabeledContent("Due", value: date.formatted()) }
-                    ForEach(viewModel.household.members.filter { draft.assignedMemberIds.contains($0.id) }) { member in
-                        HouseholdMemberNameView(member: member, isCurrentUser: member.id == viewModel.household.me.id)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(draft.title).font(.headline)
+                        if let description = draft.description { Text(description) }
+                        LabeledContent("Type", value: draft.pattern.label)
+                        if let date = draft.scheduledAt { LabeledContent("Scheduled", value: date.formatted()) }
+                        if let date = draft.dueAt { LabeledContent("Due", value: date.formatted()) }
+                        ForEach(viewModel.household.members.filter { draft.assignedMemberIds.contains($0.id) }) { member in
+                            HouseholdMemberNameView(member: member, isCurrentUser: member.id == viewModel.household.me.id)
+                        }
+                        Text(draft.explanation).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(draft.explanation).font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(ChoreCreationBackground().clipped())
                     NavigationLink("Review and create") {
                         CreateChoreView(viewModel: CreateChoreViewModel(household: viewModel.household,
                             repository: choreRepository, suggestion: draft), onCreated: { dismiss() })
@@ -51,8 +55,6 @@ struct ChoreAssistanceView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(ChoreCreationBackground())
         .navigationTitle("Create with help")
         .navigationBarTitleDisplayMode(.inline)
         .scrollEdgeEffectStyle(.soft, for: .top)

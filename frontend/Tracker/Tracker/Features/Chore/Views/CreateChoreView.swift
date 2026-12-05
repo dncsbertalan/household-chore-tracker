@@ -104,8 +104,6 @@ struct CreateChoreView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(ChoreCreationBackground())
         .disabled(viewModel.isCreating)
         .navigationTitle("Create chore")
         .navigationBarTitleDisplayMode(.inline)
