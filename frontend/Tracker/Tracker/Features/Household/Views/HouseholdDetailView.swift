@@ -100,10 +100,21 @@ struct HouseholdDetailView: View {
             if let household = viewModel.household,
                household.me.householdRole.permissions.contains(.choreCreate) {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { router.navigate(to: .createChore(household: household)) } label: {
+                    Menu {
+                        Button("Create manually", systemImage: "square.and.pencil") { router.present(.createChore(household: household)) }
+                        Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
+                    } label: {
                         Label("Create chore", systemImage: "plus")
                     }
                     .accessibilityIdentifier("createChore")
+                }
+            }
+        }
+        .onChange(of: router.sheet) { old, new in
+            if new == nil {
+                switch old {
+                case .createChore, .assistedChore: Task { await viewModel.load() }
+                default: break
                 }
             }
         }

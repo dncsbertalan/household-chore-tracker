@@ -1,6 +1,10 @@
 import Foundation
 
 nonisolated struct PreviewChoreRepository: ChoreRepositoryProtocol {
+    func getAssignedToMe() async throws -> [ChoreResponse] {
+        try await getAll(householdId: PreviewHouseholdRepository.mockedData[0].id)
+    }
+
     func getAll(householdId: UUID) async throws -> [ChoreResponse] {
         [ChoreResponse(choreId: UUID(), householdId: householdId, title: "Wash dishes", description: "Clean up after dinner."),
          ChoreResponse(choreId: UUID(), householdId: householdId, title: "Take out the recycling", description: nil)]

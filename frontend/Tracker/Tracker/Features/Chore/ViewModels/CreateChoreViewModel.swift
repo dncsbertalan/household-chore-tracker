@@ -28,9 +28,22 @@ final class CreateChoreViewModel {
     @ObservationIgnored private var idempotencyKey = UUID()
     let timeZoneIdentifier = TimeZone.current.identifier
 
-    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol) {
+    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestion? = nil) {
         self.household = household
         self.repository = repository
+        if let suggestion {
+            title = suggestion.title
+            description = suggestion.description ?? ""
+            pattern = suggestion.pattern
+            recurrenceUnit = suggestion.recurrenceUnit ?? .week
+            recurrenceInterval = suggestion.recurrenceInterval
+            hasScheduledDate = suggestion.scheduledAt != nil
+            scheduledAt = suggestion.scheduledAt ?? Date()
+            hasDueDate = suggestion.dueAt != nil
+            dueAt = suggestion.dueAt ?? Date()
+            assignedMemberIds = Set(suggestion.assignedMemberIds)
+            requiredApprovalCount = suggestion.requiredApprovalCount
+        }
     }
 
     var request: CreateChoreRequest {

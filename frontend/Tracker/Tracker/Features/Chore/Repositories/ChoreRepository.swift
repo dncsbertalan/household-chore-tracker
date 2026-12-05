@@ -7,6 +7,11 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/households/\(householdId)/chores")
     }
 
+    func getAssignedToMe() async throws -> [ChoreResponse] {
+        try await apiClient.request(endpoint: "api/v1/chores",
+                                    queryItems: [URLQueryItem(name: "assignedToMe", value: "true")])
+    }
+
     private struct StartOccurrenceRequest: Encodable { let version: Int64 }
 
     func get(choreId: UUID) async throws -> ChoreResponse {

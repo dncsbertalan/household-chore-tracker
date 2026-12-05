@@ -4,7 +4,12 @@ struct CreateChoreView: View {
     @State private var viewModel: CreateChoreViewModel
     @Environment(\.dismiss) private var dismiss
 
-    init(viewModel: CreateChoreViewModel) {
+    private let showsCancel: Bool
+    private let onCreated: (() -> Void)?
+
+    init(viewModel: CreateChoreViewModel, showsCancel: Bool = false, onCreated: (() -> Void)? = nil) {
+        self.showsCancel = showsCancel
+        self.onCreated = onCreated
         _viewModel = State(initialValue: viewModel)
     }
 
@@ -99,16 +104,27 @@ struct CreateChoreView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(ChoreCreationBackground())
         .disabled(viewModel.isCreating)
         .navigationTitle("Create chore")
         .navigationBarTitleDisplayMode(.inline)
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .interactiveDismissDisabled(viewModel.isCreating)
         .toolbar {
+            if showsCancel {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Label("Cancel", systemImage: "xmark") }
+                        .disabled(viewModel.isCreating)
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     Task {
                         await viewModel.create()
-                        if viewModel.creationSucceeded { dismiss() }
+                        if viewModel.creationSucceeded {
+                            if let onCreated { onCreated() } else { dismiss() }
+                        }
                     }
                 }
                 label: {

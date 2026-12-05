@@ -1,6 +1,7 @@
 import Foundation
 
 nonisolated protocol ChoreRepositoryProtocol: Sendable {
+    func getAssignedToMe() async throws -> [ChoreResponse]
     func getAll(householdId: UUID) async throws -> [ChoreResponse]
     func get(choreId: UUID) async throws -> ChoreResponse
     func startOccurrence(choreId: UUID, version: Int64, idempotencyKey: UUID) async throws -> ChoreResponse

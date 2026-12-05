@@ -17,7 +17,7 @@ final class APIClient: Sendable {
     private let tokenRefresher: TokenRefresher
 
     init(
-        baseURL: URL = URL(string: "http://localhost:8080")!,
+        baseURL: URL = URL(string: "http://192.168.0.88:8080")!,
         session: URLSession = .shared,
         tokenStore: any TokenStoreProtocol
     ) {

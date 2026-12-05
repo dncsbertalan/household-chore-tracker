@@ -25,7 +25,7 @@ struct RootView: View {
                     .tabItem { Label("tab.name.household", systemImage: "house") }
                     .tag(AppState.Tab.household)
                 
-                Text("faza")
+                ChoreTabView()
                     .tabItem { Label("tab.name.chores", systemImage: "checklist") }
                     .tag(AppState.Tab.chores)
                 

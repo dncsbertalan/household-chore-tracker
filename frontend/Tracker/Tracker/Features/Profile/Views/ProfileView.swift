@@ -12,7 +12,14 @@ struct ProfileView: View {
     @Environment(ProfileRouter.self) private var router
 
     var body: some View {
-            CurrentUserWrapperView()
+        CurrentUserWrapperView()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { router.navigate(to: .language) } label: {
+                        Label("app.language.selector", systemImage: "globe")
+                    }
+                }
+            }
     }
 }
 
