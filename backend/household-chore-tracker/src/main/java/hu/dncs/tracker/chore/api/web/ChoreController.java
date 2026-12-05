@@ -106,8 +106,8 @@ class ChoreController {
 
 
     @GetMapping
-    List<ChoreResponse> all(Authentication authentication) {
-        return responses.from(getChores.execute(UUID.fromString(authentication.getName()), null));
+    List<ChoreResponse> all(@RequestParam(defaultValue = "false") boolean assignedToMe, Authentication authentication) {
+        return responses.from(getChores.execute(UUID.fromString(authentication.getName()), null, assignedToMe));
     }
 
     @PostMapping

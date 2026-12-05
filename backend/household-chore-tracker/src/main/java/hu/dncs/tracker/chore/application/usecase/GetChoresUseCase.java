@@ -22,10 +22,19 @@ public class GetChoresUseCase {
     private final HouseholdMemberRepository members;
 
     public List<CreatedChore> execute(UUID userId, UUID householdId) {
+        return execute(userId, householdId, false);
+    }
+
+    public List<CreatedChore> execute(UUID userId, UUID householdId, boolean assignedToMe) {
         if (householdId != null && members.findByHousehold_HouseholdIdAndUserId(householdId, userId).isEmpty()) {
             throw new AccessDeniedException("Household membership is required.");
         }
         var visible = chores.findVisible(userId, householdId);
+        if (assignedToMe) {
+            var memberIds = members.findAllByUserIdOrderByHousehold_NameAsc(userId).stream()
+                    .map(member -> member.getHouseholdMemberId()).collect(Collectors.toSet());
+            visible = visible.stream().filter(chore -> chore.getAssignedMemberIds().stream().anyMatch(memberIds::contains)).toList();
+        }
         if (visible.isEmpty()) return List.of();
         var ids = visible.stream().map(Chore::getChoreId).toList();
         var byChore = schedules.findAllByChoreIdIn(ids).stream().collect(Collectors.toMap(ChoreSchedule::getChoreId, Function.identity()));

@@ -16,6 +16,8 @@ public interface ChoreRepository extends JpaRepository<Chore, UUID> {
     @Query("select c.householdId from Chore c where c.choreId = :id")
     Optional<UUID> findHouseholdId(UUID id);
 
+    List<Chore> findTop50ByHouseholdIdOrderByCreatedAtDesc(UUID householdId);
+
     List<Chore> findAllByHouseholdIdOrderByChoreId(UUID householdId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
