@@ -28,6 +28,11 @@ public class User {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
+    @Column(name = "profile_image_url", length = 128)
+    private String profileImageUrl;
+
+    public void changeProfileImage(String url) { profileImageUrl = url; }
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;

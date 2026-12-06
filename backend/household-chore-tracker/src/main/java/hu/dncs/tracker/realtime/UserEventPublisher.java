@@ -72,7 +72,7 @@ public class UserEventPublisher extends TextWebSocketHandler {
         }
     }
 
-    public void send(UUID recipient, RealtimeEvent<?> event) {
+    public void send(UUID recipient, ServerEvent<?> event) {
         List<Connection> targets;
         synchronized (this) {
             targets = List.copyOf(users.getOrDefault(recipient, Map.of()).values());

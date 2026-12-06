@@ -18,8 +18,8 @@ class InvitationCreatedListener {
     void afterCommit(InvitationCreated event) {
         var payload = new InvitationPayload(event.invitationId(), event.householdId(), event.householdName(),
                 event.inviterId(), event.inviterDisplayName());
-        publisher.send(event.recipientId(), new RealtimeEvent<>(UUID.randomUUID(),
-                RealtimeEvent.Type.HOUSEHOLD_INVITATION_RECEIVED, clock.instant(), payload));
+        publisher.send(event.recipientId(), new ServerEvent<>(UUID.randomUUID(),
+                ServerEvent.Type.HOUSEHOLD_INVITATION_RECEIVED, clock.instant(), payload));
     }
 
     record InvitationPayload(UUID invitationId, UUID householdId, String householdName,
