@@ -71,7 +71,7 @@ final class ChoreListViewModel {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    func history(page: Int) async throws -> [ChoreHistoryEntry] { try await repository.history(page: page) }
+    func history(page: Int) async throws -> [ChoreHistoryEntry] { try await repository.history(choreId: nil, page: page) }
 
     var groups: [HouseholdGroup] {
         let names = Dictionary(households.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })

@@ -10,19 +10,14 @@ import SwiftUI
 struct ConnectionStatusView: View {
     let isOnline: Bool
 
-    var color: Color { isOnline ? .green : .red }
+    var color: Color { isOnline ? Theme.Colors.success : Theme.Colors.danger }
     var title: LocalizedStringKey {
         isOnline
             ? "profile.connection.connected" : "profile.connection.notConnected"
     }
 
     var body: some View {
-        Label(title, systemImage: isOnline ? "wifi" : "wifi.slash")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(color.opacity(0.12), in: Capsule())
+        StatusBadge(title: title, systemImage: isOnline ? "wifi" : "wifi.slash", tint: color)
             .accessibilityIdentifier("profile.connectionStatus")
     }
 }

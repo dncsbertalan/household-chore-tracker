@@ -74,7 +74,28 @@ public class GetChoresUseCase {
     }
 
 
-    public List<ChoreHistoryEntry> history(UUID userId, int page) {
-        return completions.history(userId, org.springframework.data.domain.PageRequest.of(page, 50));
+    public List<ChoreHistoryEntry> history(UUID userId, UUID choreId, int page) {
+        return completions.history(userId, choreId, org.springframework.data.domain.PageRequest.of(page, 50));
+    }
+
+    private final java.time.Clock clock;
+
+    public record Statistics(java.time.LocalDate firstWeek, List<ChoreCompletionRepository.ActivityBucket> buckets) {}
+
+    public Statistics statistics(UUID userId, UUID householdId, String timeZone) {
+        if (members.findByHousehold_HouseholdIdAndUserId(householdId, userId).isEmpty()) {
+            throw new AccessDeniedException("Household membership is required.");
+        }
+        java.time.ZoneId zone;
+        try {
+            zone = java.time.ZoneId.of(timeZone);
+        } catch (java.time.DateTimeException invalid) {
+            throw new hu.dncs.tracker.chore.application.exception.InvalidChoreException("Unknown time zone.");
+        }
+        var until = clock.instant();
+        var firstWeek = until.atZone(zone).toLocalDate()
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).minusWeeks(7);
+        return new Statistics(firstWeek, completions.activityBuckets(householdId, zone.getId(), firstWeek,
+                firstWeek.atStartOfDay(zone).toInstant(), until));
     }
 }

@@ -36,7 +36,7 @@ struct CreateHouseholdView: View {
     private func stepScreen(_ step: CreateHouseholdViewModel.Step) -> some View {
         Group {
             if step == .name {
-                VStack(spacing: 24) {
+                VStack(spacing: Theme.Spacing.xxl) {
                     Image(systemName: "house.fill")
                         .font(.system(size: 64))
                         .foregroundStyle(.secondary)
@@ -51,14 +51,14 @@ struct CreateHouseholdView: View {
                     Spacer()
                 }
             } else {
-                VStack(spacing: 24) {
+                VStack(spacing: Theme.Spacing.xxl) {
                     TextField("Description (optional)", text: $viewModel.description, axis: .vertical)
                         .lineLimit(4...8)
                         .focused($focusedStep, equals: .description)
                         .padding(Theme.Spacing.lg)
                         .background {
                             RoundedRectangle(cornerRadius: Theme.CornerRadius.xl)
-                                .fill(Color(uiColor: .secondarySystemBackground))
+                                .fill(Theme.Colors.fill)
                         }
                         .accessibilityIdentifier("householdDescription")
                     

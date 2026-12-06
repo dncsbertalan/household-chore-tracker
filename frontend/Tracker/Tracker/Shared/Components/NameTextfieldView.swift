@@ -30,7 +30,7 @@ struct NameTextfieldView: View {
             .frame(height: 64)
             .background {
                 Capsule()
-                    .fill(Color(uiColor: .secondarySystemBackground))
+                    .fill(Theme.Colors.fill)
             }
             .overlay(alignment: .trailing) {
                 if !text.isEmpty {

@@ -10,7 +10,6 @@ import SwiftUI
 struct LoginView: View {
     @State private var viewModel: LoginViewModel
     
-    //@Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: Field?
     
     private enum Field: Int, Hashable {
@@ -25,66 +24,19 @@ struct LoginView: View {
     }
     
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 72)
-                    
-                    header
-                        .padding(.bottom, 48)
-                    
-                    form
-                    
-                    Spacer(minLength: 48)
-                    
-                    footer
-                }
-                .frame(maxWidth: 400)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 28)
-                .frame(minHeight: geometry.size.height)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Color(.systemBackground))
+        AuthScreenLayout {
+            AuthHeader(title: "Welcome back", subtitle: "Sign in to continue to your household.")
+        } form: {
+            form
+        } footer: {
+            footer
         }
-        /*.toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: { Image(systemName: "xmark") }
-                    .accessibilityLabel("common.close")
-            }
-        }*/
         .alert("login.signIn.unable.label",isPresented: $viewModel.showError) {
             Button("common.ok", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "Please try again.")
         }
         .interactiveDismissDisabled(viewModel.isLoggingIn)
-    }
-    
-    private var header: some View {
-        VStack(spacing: Theme.Spacing.xl) {
-            Image(systemName: "house")
-                .font(.system(size: 36, weight: .medium))
-                .foregroundStyle(.tint)
-                .frame(width: 80, height: 80)
-                .background(
-                    Color(.secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 22)
-                )
-            
-            VStack(spacing: Theme.Spacing.sm) {
-                Text("Welcome back")
-                    .font(.system(size: 32, weight: .bold))
-                    .fontDesign(.rounded)
-                    .tracking(-0.8)
-                
-                Text("Sign in to continue to your household.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
     
     private var form: some View {
@@ -95,7 +47,7 @@ struct LoginView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.next)
-                .modifier(LoginFieldStyle())
+                .authFieldStyle()
                 .focused($focusedField, equals: .email)
                 .onSubmit {
                     focusedField = .password
@@ -104,7 +56,7 @@ struct LoginView: View {
             SecureField("common.password",text: $viewModel.password)
                 .textContentType(.password)
                 .submitLabel(.done)
-                .modifier(LoginFieldStyle())
+                .authFieldStyle()
                 .focused($focusedField, equals: .password)
                 .onSubmit {
                     Task { await viewModel.login() }
@@ -116,22 +68,9 @@ struct LoginView: View {
     
     private var footer: some View {
         VStack(spacing: Theme.Spacing.lg) {
-            Button {
+            AuthPrimaryButton(title: "common.signIn", isLoading: viewModel.isLoggingIn) {
                 Task { await viewModel.login() }
-            } label: {
-                HStack(spacing: Theme.Spacing.md) {
-                    if viewModel.isLoggingIn {
-                        ProgressView()
-                            .tint(.white)
-                    } else {
-                        Text("common.signIn")
-                    }
-                }
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
             }
-            .buttonStyle(.glassProminent)
             .disabled(!viewModel.canLogin)
             
             HStack(spacing: Theme.Spacing.xs) {
@@ -148,20 +87,6 @@ struct LoginView: View {
         }
     }
 }
-
-private struct LoginFieldStyle: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .font(.body)
-            .padding(.horizontal, Theme.Spacing.lg)
-            .frame(height: 56)
-            .background(
-                Color(.secondarySystemBackground),
-                in: RoundedRectangle(cornerRadius: Theme.CornerRadius.lg)
-            )
-    }
-}
-
 
 #Preview("full") {
     let container = DependencyContainer()

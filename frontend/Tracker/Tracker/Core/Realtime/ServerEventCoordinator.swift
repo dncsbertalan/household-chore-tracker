@@ -6,6 +6,11 @@ import SwiftUI
 final class ServerEventCoordinator {
     private let notifications: InAppNotifications
     private(set) var choreRevision = 0
+    private var detailRevisions: [UUID: Int] = [:]
+    private var allDetailsRevision = 0
+
+    func detailRevision(for id: UUID) -> Int { max(detailRevisions[id] ?? 0, allDetailsRevision) }
+
     private(set) var invitationRevision = 0
     private let monitor = NWPathMonitor()
     private let transport: WebSocketService
@@ -40,12 +45,13 @@ final class ServerEventCoordinator {
         let session = state.sessionRevision
         transport.start {
             self.invitationRevision += 1
-            self.choreRevision += 1
+            self.choresChanged()
         } onEvent: { event in
             guard state.isAuthenticated, state.sessionRevision == session else { return }
             if case .invitationReceived = event.content { self.invitationRevision += 1 }
             switch event.content {
-            case .choreChanged, .choreCompleted, .approvalRequested: self.choreRevision += 1
+            case .choreChanged(let id): self.choresChanged(id)
+            case .choreCompleted(let change), .approvalRequested(let change): self.choresChanged(change.choreId)
             case .invitationReceived: break
             }
             if let banner = event.banner(open: { destination in
@@ -55,10 +61,14 @@ final class ServerEventCoordinator {
         }
     }
 
-    func choresChanged() { choreRevision += 1 }
+    func choresChanged(_ id: UUID? = nil) {
+        choreRevision += 1
+        if let id { detailRevisions[id] = choreRevision }
+        else { allDetailsRevision = choreRevision; detailRevisions.removeAll() }
+    }
 
     func foregrounded() {
-        choreRevision += 1
+        choresChanged()
         invitationRevision += 1
     }
 }

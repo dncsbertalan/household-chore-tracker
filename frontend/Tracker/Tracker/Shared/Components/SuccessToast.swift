@@ -5,16 +5,16 @@ struct SuccessToast: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Theme.Spacing.md) {
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.Colors.success)
             Text(title).font(.subheadline.weight(.semibold))
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.vertical, Theme.Spacing.md)
         .background {
             if reduceTransparency {
-                Capsule().fill(Color(.secondarySystemBackground))
+                Capsule().fill(Theme.Colors.fill)
             }
         }
         .glassEffect(reduceTransparency ? .identity : .regular, in: Capsule())

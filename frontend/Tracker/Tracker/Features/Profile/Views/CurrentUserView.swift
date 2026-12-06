@@ -22,7 +22,7 @@ struct CurrentUserView: View {
             if viewModel.isLoading {
                 ProgressView("profile.loading")
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 48)
+                    .padding(.vertical, Theme.Spacing.huge)
             } else if let user = viewModel.user {
                 profileHeader(for: user)
                 
@@ -30,32 +30,11 @@ struct CurrentUserView: View {
             
             Spacer()
             
-            Text("Authenticated: \(appState.isAuthenticated.description)")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.green)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(.green.opacity(0.15))
-                )
+            StatusBadge(title: "Authenticated: \(appState.isAuthenticated.description)", tint: Theme.Colors.success)
             
-            Text("Current user: \(appState.currentUserId)")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.green)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(.green.opacity(0.15))
-                )
+            StatusBadge(title: "Current user: \(appState.currentUserId)", tint: Theme.Colors.success)
             
-            Text("Current user error: \(appState.currentUserError?.localizedLowercase)")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.green)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(.green.opacity(0.15))
-                )
+            StatusBadge(title: "Current user error: \(appState.currentUserError?.localizedLowercase)", tint: Theme.Colors.success)
             
             if appState.isAuthenticated {
                 Button(role: .destructive, action: {
@@ -63,16 +42,16 @@ struct CurrentUserView: View {
                         await viewModel.logout()
                     }
                 }) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Theme.Spacing.sm) {
                         if viewModel.isLoggingOut {
                             ProgressView()
                         }
                         Text("profile.logOut")
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: Theme.Size.minTapTarget)
                     .contentShape(Rectangle())
                 }
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.Colors.danger)
                 .buttonStyle(.bordered)
                 .disabled(viewModel.isLoggingOut)
             }
@@ -92,8 +71,8 @@ struct CurrentUserView: View {
         name.familyName = user.lastName
         let displayName = PersonNameComponentsFormatter.localizedString(from: name, style: .medium)
         
-        return VStack(spacing: 16) {
-            AvatarView(firstName: user.firstName, lastName: user.lastName, imageURL: user.profileImageUrl, userID: user.id, size: 104)
+        return VStack(spacing: Theme.Spacing.lg) {
+            AvatarView(firstName: user.firstName, lastName: user.lastName, imageURL: user.profileImageUrl, userID: user.id, size: Theme.AvatarSize.large)
             
             PhotosPicker(selection: $selection, matching: .images) {
                 Label("profile.changePicture", systemImage: "photo")
@@ -106,7 +85,7 @@ struct CurrentUserView: View {
             }
             if viewModel.isUploading { ProgressView() }
             if let error = viewModel.errorMessage {
-                Text(error).font(.footnote).foregroundStyle(.red)
+                Text(error).font(.footnote).foregroundStyle(Theme.Colors.danger)
             }
 
             VStack {
@@ -122,7 +101,7 @@ struct CurrentUserView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
+        .padding(.vertical, Theme.Spacing.lg)
     }
 }
 

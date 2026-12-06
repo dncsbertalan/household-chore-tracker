@@ -69,3 +69,73 @@ enum Theme {
         static let full: CGFloat = 9999
     }
 }
+
+// MARK: - Colors
+
+extension Theme {
+    /// Semantic colors. Views should reach for these instead of raw system colors,
+    /// so a status means the same color everywhere in the app.
+    enum Colors {
+        // Status
+        /// Done, approved, connected.
+        static let success = Color.green
+        /// Waiting for someone, needs attention soon.
+        static let warning = Color.orange
+        /// Overdue, rejected, destructive, errors.
+        static let danger = Color.red
+        /// Neutral information, started work.
+        static let info = Color.blue
+        /// Inactive or finished states with no emphasis.
+        static let muted = Color.secondary
+        /// The app's interactive tint.
+        static let accent = Color.accentColor
+
+        // Brand
+        /// Decorative brand color for chore icons and charts.
+        static let brand = Color.indigo
+        /// Secondary decorative color for counters and rankings.
+        static let brandSecondary = Color.teal
+
+        // Surfaces
+        /// Screen background for grouped layouts.
+        static let groupedBackground = Color(.systemGroupedBackground)
+        /// Card background placed on `groupedBackground`.
+        static let card = Color(.secondarySystemGroupedBackground)
+        /// Plain screen background.
+        static let background = Color(.systemBackground)
+        /// Input fields, icon tiles and other filled controls on `background`.
+        static let fill = Color(.secondarySystemBackground)
+    }
+
+    /// Opacities used to derive soft backgrounds from a tint color.
+    enum Opacity {
+        /// Large tinted panels.
+        static let panel: Double = 0.09
+        /// Badges and icon tiles.
+        static let badge: Double = 0.13
+    }
+}
+
+// MARK: - Sizes
+
+extension Theme {
+    enum Size {
+        /// Minimum tappable area recommended by the Human Interface Guidelines.
+        static let minTapTarget: CGFloat = 44
+        /// Height of full-width primary buttons.
+        static let primaryButton: CGFloat = 50
+        /// Height of large text fields on onboarding screens.
+        static let textField: CGFloat = 56
+        /// Square icon tile shown at the top of a detail or onboarding screen.
+        static let iconTile: CGFloat = 80
+    }
+
+    enum AvatarSize {
+        /// Inline avatars in dense list rows.
+        static let small: CGFloat = 30
+        /// Avatars in person rows.
+        static let medium: CGFloat = 42
+        /// Profile headers.
+        static let large: CGFloat = 104
+    }
+}
