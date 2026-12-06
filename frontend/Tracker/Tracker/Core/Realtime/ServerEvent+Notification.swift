@@ -2,8 +2,9 @@ import SwiftUI
 
 extension ServerEvent {
     @MainActor
-    func banner(open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner {
+    func banner(open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner? {
         switch content {
+        case .choreChanged: return nil
         case .invitationReceived(let invitation):
             return .init(id: eventId, title: "Household invitation",
                          message: "\(invitation.inviterDisplayName) invited you to join \(invitation.householdName).",

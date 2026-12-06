@@ -26,12 +26,39 @@ final class CreateChoreViewModel {
     @ObservationIgnored private let occurrenceId = UUID()
     @ObservationIgnored private var lastRequest: CreateChoreRequest?
     @ObservationIgnored private var idempotencyKey = UUID()
-    let timeZoneIdentifier = TimeZone.current.identifier
+    let editing: ChoreResponse?
+    var timeZoneIdentifier: String { editing?.schedule?.timeZoneIdentifier ?? TimeZone.current.identifier }
+    var canAssign: Bool { household.me.householdRole.permissions.contains(.choreAssignMember) || editing == nil }
 
-    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestion? = nil) {
+    var maxApprovals: Int {
+        let eligible = household.members.filter { $0.householdRole.permissions.contains(.choreApproveCompletion) }
+        let submitters = household.members.filter {
+            $0.householdRole.permissions.contains(.choreComplete) && (assignedMemberIds.isEmpty || assignedMemberIds.contains($0.id))
+        }
+        guard !submitters.isEmpty else { return 0 }
+        let mustExcludeSelf = submitters.contains { member in
+            eligible.contains(where: { $0.id == member.id }) && !member.householdRole.permissions.contains(.choreSelfApproveCompletion)
+        }
+        return eligible.count - (mustExcludeSelf ? 1 : 0)
+    }
+
+    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestion? = nil, editing: ChoreResponse? = nil) {
+        self.editing = editing
         self.household = household
         self.repository = repository
-        if let suggestion {
+        if let editing {
+            title = editing.title
+            description = editing.description ?? ""
+            pattern = ChoreCreationPattern(rawValue: editing.schedule?.scheduleType ?? "ONCE") ?? .once
+            recurrenceUnit = editing.schedule?.recurrenceUnit ?? .week
+            recurrenceInterval = editing.schedule?.recurrenceInterval ?? 1
+            hasScheduledDate = editing.occurrence?.scheduledAt != nil
+            scheduledAt = editing.occurrence?.scheduledAt ?? editing.schedule?.startsAt ?? .now
+            hasDueDate = editing.occurrence?.dueAt != nil
+            dueAt = editing.occurrence?.dueAt ?? .now
+            assignedMemberIds = Set(editing.assignedMemberIds)
+            requiredApprovalCount = editing.requiredApprovalCount
+        } else if let suggestion {
             title = suggestion.title
             description = suggestion.description ?? ""
             pattern = suggestion.pattern
@@ -61,10 +88,10 @@ final class CreateChoreViewModel {
 
     var canCreate: Bool {
         let request = request
-        return household.me.householdRole.permissions.contains(.choreCreate) && !isCreating && !creationSucceeded
+        return household.me.householdRole.permissions.contains(editing == nil ? .choreCreate : .choreUpdate) && !isCreating && !creationSucceeded
             && !request.title.isEmpty && request.title.utf16.count <= 100
             && (request.description?.utf16.count ?? 0) <= 500 && request.recurrenceInterval >= 1
-            && requiredApprovalCount >= 0 && requiredApprovalCount <= household.members.count
+            && requiredApprovalCount >= 0 && requiredApprovalCount <= maxApprovals
             && assignedMemberIds.isSubset(of: Set(household.members.map(\.id)))
             && (request.scheduledAt == nil || request.dueAt == nil || request.dueAt! >= request.scheduledAt!)
     }
@@ -77,7 +104,12 @@ final class CreateChoreViewModel {
         errorMessage = nil
         defer { isCreating = false }
         do {
-            try await repository.create(request, idempotencyKey: idempotencyKey)
+            if let editing {
+                let update = UpdateChoreRequest(chore: editing, form: request)
+                _ = try await repository.update(choreId: editing.id, request: update, idempotencyKey: idempotencyKey)
+            } else {
+                try await repository.create(request, idempotencyKey: idempotencyKey)
+            }
             creationSucceeded = true
         } catch is CancellationError {
         } catch {

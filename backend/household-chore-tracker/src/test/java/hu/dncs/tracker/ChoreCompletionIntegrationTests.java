@@ -121,6 +121,21 @@ class ChoreCompletionIntegrationTests {
         }
     }
 
+    @Test void overviewAndHistoryFollowOnDemandLifecycleAndMembership() throws Exception {
+        var f = fixture(ChoreCreationPattern.ON_DEMAND, 0);
+        var auth = jwt().jwt(j -> j.subject(f.user.toString()));
+        mvc.perform(get("/api/v1/chores/overview").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].actions.canCreateOccurrence").value(true));
+        var done = complete(f, active(f));
+        mvc.perform(get("/api/v1/chores/history").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].completionId").value(done.completions().getFirst().choreCompletionId().toString()));
+        mvc.perform(get("/api/v1/chores/overview").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].actions.canCreateOccurrence").value(true))
+                .andExpect(jsonPath("$[0].actions.canComplete").value(false));
+        mvc.perform(get("/api/v1/chores/history").with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
     @Test void selfApprovalRequiresBothPermissions() throws Exception {
         var f = fixture(ChoreCreationPattern.ONCE, 1);
         var pending = complete(f, active(f));

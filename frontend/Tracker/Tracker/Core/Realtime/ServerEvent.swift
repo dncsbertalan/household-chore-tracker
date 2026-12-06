@@ -6,6 +6,7 @@ nonisolated struct ServerEvent: Decodable, Sendable {
     let content: Content
 
     enum Content: Sendable {
+        case choreChanged(UUID)
         case invitationReceived(Invitation)
         case choreCompleted(ChoreCompletion)
         case approvalRequested(ChoreCompletion)
@@ -26,6 +27,7 @@ nonisolated struct ServerEvent: Decodable, Sendable {
     }
 
     private enum Kind: String, Decodable {
+        case choreChanged = "CHORE_CHANGED"
         case choreCompleted = "CHORE_COMPLETED"
         case approvalRequested = "CHORE_APPROVAL_REQUESTED"
         case invitationReceived = "HOUSEHOLD_INVITATION_RECEIVED"
@@ -37,6 +39,8 @@ nonisolated struct ServerEvent: Decodable, Sendable {
         eventId = try fields.decode(UUID.self, forKey: .eventId)
         timestamp = try Date.ISO8601FormatStyle().parse(fields.decode(String.self, forKey: .timestamp))
         switch try fields.decode(Kind.self, forKey: .type) {
+        case .choreChanged:
+            content = .choreChanged(try fields.decode(UUID.self, forKey: .payload))
         case .choreCompleted:
             content = .choreCompleted(try fields.decode(ChoreCompletion.self, forKey: .payload))
         case .approvalRequested:

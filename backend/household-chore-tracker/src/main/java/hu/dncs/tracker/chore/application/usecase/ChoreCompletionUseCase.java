@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.api.event.ChoreCompletionChanged;
 import hu.dncs.tracker.chore.application.ChoreActionPolicy;
 import org.springframework.context.ApplicationEventPublisher;
@@ -50,6 +51,7 @@ public class ChoreCompletionUseCase {
         occurrences.save(new ChoreOccurrence(UUID.randomUUID(), chore, null, null, actor.getHouseholdMemberId()));
         chore.recordActivity(actor.getHouseholdMemberId(), clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         chores.flush();
+        events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         return getChore.execute(id, userId);
     }
 
@@ -100,6 +102,9 @@ public class ChoreCompletionUseCase {
             current.resolveCompletion(true, actor.getHouseholdMemberId());
             createSuccessor(chore, current, now, actor);
             publishCompletion(chore, current, submission, userId);
+        }
+        if (submission.getStatus() != ChoreCompletionStatus.APPROVED) {
+            events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         }
         chore.recordActivity(actor.getHouseholdMemberId(), now);
         chores.flush();

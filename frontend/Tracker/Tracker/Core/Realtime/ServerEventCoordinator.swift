@@ -5,6 +5,7 @@ import SwiftUI
 @Observable
 final class ServerEventCoordinator {
     private let notifications: InAppNotifications
+    private(set) var choreRevision = 0
     private(set) var invitationRevision = 0
     private let monitor = NWPathMonitor()
     private let transport: WebSocketService
@@ -39,17 +40,25 @@ final class ServerEventCoordinator {
         let session = state.sessionRevision
         transport.start {
             self.invitationRevision += 1
+            self.choreRevision += 1
         } onEvent: { event in
             guard state.isAuthenticated, state.sessionRevision == session else { return }
             if case .invitationReceived = event.content { self.invitationRevision += 1 }
-            self.notifications.enqueue(event.banner { destination in
+            switch event.content {
+            case .choreChanged, .choreCompleted, .approvalRequested: self.choreRevision += 1
+            case .invitationReceived: break
+            }
+            if let banner = event.banner(open: { destination in
                 guard state.isAuthenticated, state.sessionRevision == session else { return }
                 state.open(destination)
-            })
+            }) { self.notifications.enqueue(banner) }
         }
     }
 
+    func choresChanged() { choreRevision += 1 }
+
     func foregrounded() {
+        choreRevision += 1
         invitationRevision += 1
     }
 }

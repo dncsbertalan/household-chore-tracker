@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.application.ChoreWriteLock;
 import hu.dncs.tracker.chore.application.exception.ChoreDeletionException;
 import hu.dncs.tracker.chore.infrastructure.persistence.ChoreRepository;
@@ -16,6 +17,7 @@ import static hu.dncs.tracker.household.domain.model.HouseholdPermission.CHORE_D
 @Service
 @RequiredArgsConstructor
 public class DeleteChoreUseCase {
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final ChoreWriteLock writeLock;
     private final ChoreRepository chores;
     private final HouseholdAuthorizationService authorization;
@@ -32,6 +34,7 @@ public class DeleteChoreUseCase {
         receipts.redact(choreId);
         // Database cascades remove schedules, every occurrence, completions, approvals, and assignment rows.
         chores.delete(chore);
+        events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         chores.flush();
     }
 }

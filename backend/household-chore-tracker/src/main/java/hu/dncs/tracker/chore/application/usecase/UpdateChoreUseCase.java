@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.application.ChoreInputValidator;
 import hu.dncs.tracker.chore.application.command.UpdateChoreCommand;
 import hu.dncs.tracker.chore.application.exception.ChoreNotFoundException;
@@ -34,6 +35,7 @@ public class UpdateChoreUseCase {
     private final ChoreScheduleRepository schedules;
     private final ChoreOccurrenceRepository occurrences;
     private final HouseholdMemberRepository members;
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final ChoreWriteLock writeLock;
     private final HouseholdAuthorizationService authorization;
     private final ChoreInputValidator validator;
@@ -103,6 +105,7 @@ public class UpdateChoreUseCase {
         chores.flush();
         chore.getAssignedMemberIds().size();
         history.forEach(o -> o.getAssignedMemberIds().size());
+        events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         return getChore.execute(id, userId);
     }
 }

@@ -8,7 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import hu.dncs.tracker.chore.application.ChoreActionPolicy;
+import hu.dncs.tracker.chore.application.model.ChoreDetails;
 import java.util.*;
+import hu.dncs.tracker.chore.application.model.ChoreHistoryEntry;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,11 +41,40 @@ public class GetChoresUseCase {
         if (visible.isEmpty()) return List.of();
         var ids = visible.stream().map(Chore::getChoreId).toList();
         var byChore = schedules.findAllByChoreIdIn(ids).stream().collect(Collectors.toMap(ChoreSchedule::getChoreId, Function.identity()));
-        var latest = new HashMap<UUID, ChoreOccurrence>();
-        for (var occurrence : occurrences.findAllByChoreIdIn(ids)) {
-            latest.merge(occurrence.getChoreId(), occurrence, (a, b) ->
-                    Comparator.comparing(ChoreOccurrence::getCreatedAt).thenComparing(o -> o.getChoreOccurrenceId().toString()).compare(a, b) >= 0 ? a : b);
-        }
+        var latest = occurrences.findLatest(ids).stream()
+                .collect(Collectors.toMap(ChoreOccurrence::getChoreId, Function.identity()));
         return visible.stream().map(c -> new CreatedChore(c, byChore.get(c.getChoreId()), latest.get(c.getChoreId()))).toList();
+    }
+
+    private final ChoreCompletionRepository completions;
+    private final ChoreApprovalRepository approvals;
+    private final ChoreActionPolicy policy;
+
+    public List<ChoreDetails> overview(UUID userId) {
+        var visible = execute(userId, null);
+        if (visible.isEmpty()) return List.of();
+        var actors = members.findAllByUserIdOrderByHousehold_NameAsc(userId).stream()
+                .collect(Collectors.toMap(m -> m.getHousehold().getHouseholdId(), Function.identity()));
+        var ids = visible.stream().map(CreatedChore::occurrence).filter(Objects::nonNull)
+                .map(ChoreOccurrence::getChoreOccurrenceId).toList();
+        var submissions = completions.findAllByChoreOccurrenceIdInOrderBySubmittedAtDescChoreCompletionIdDesc(ids)
+                .stream().collect(Collectors.toMap(ChoreCompletion::getChoreOccurrenceId, Function.identity(), (first, rest) -> first));
+        var reviews = approvals.findAllByChoreCompletionIdInOrderByReviewedAtAscChoreApprovalIdAsc(
+                submissions.values().stream().map(ChoreCompletion::getChoreCompletionId).toList()).stream()
+                .collect(Collectors.groupingBy(ChoreApproval::getChoreCompletionId));
+        return visible.stream().map(item -> {
+            var current = item.occurrence();
+            var history = current == null ? List.<ChoreOccurrence>of() : List.of(current);
+            var submission = current == null ? null : submissions.get(current.getChoreOccurrenceId());
+            var votes = submission == null ? List.<ChoreApproval>of() : reviews.getOrDefault(submission.getChoreCompletionId(), List.of());
+            var actions = policy.actions(item.chore(), item.schedule(), current, submission, votes,
+                    actors.get(item.chore().getHouseholdId()), history);
+            return new ChoreDetails(item, history, submission == null ? List.of() : List.of(submission), votes, actions);
+        }).toList();
+    }
+
+
+    public List<ChoreHistoryEntry> history(UUID userId, int page) {
+        return completions.history(userId, org.springframework.data.domain.PageRequest.of(page, 50));
     }
 }

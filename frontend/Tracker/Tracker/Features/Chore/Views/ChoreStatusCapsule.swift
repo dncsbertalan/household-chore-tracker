@@ -7,7 +7,7 @@ struct ChoreStatusCapsule: View {
         switch status {
         case .pending: .orange
         case .inProgress: .blue
-        case .awaitingApproval: .purple
+        case .awaitingApproval: .orange
         case .completed: .green
         case .skipped: .secondary
         case .cancelled: .red
@@ -15,7 +15,7 @@ struct ChoreStatusCapsule: View {
     }
     
     var body: some View {
-        Text(status.label)
+        Text(LocalizedStringKey(status.label))
             .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 10)

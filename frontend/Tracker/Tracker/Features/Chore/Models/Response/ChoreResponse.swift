@@ -28,6 +28,8 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     }
     struct Occurrence: Decodable, Identifiable, Sendable {
         let choreOccurrenceId: UUID
+        var title: String?
+        var assignedMemberIds: [UUID]?
         let scheduledAt: Date?
         let dueAt: Date?
         let occurrenceStatus: Status
@@ -51,9 +53,17 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     struct Completion: Decodable, Identifiable, Sendable {
         let choreCompletionId: UUID
         let choreOccurrenceId: UUID
+        var submittedAt: Date?
+        var completedByHouseholdMemberId: UUID?
+        var requiredApprovalCount: Int?
+        var approvals: [Approval]?
         let status: String
         let version: Int64
         var id: UUID { choreCompletionId }
+    }
+    struct Approval: Decodable, Sendable {
+        let reviewedByHouseholdMemberId: UUID
+        let decision: String
     }
     var pendingCompletion: Completion? {
         completions?.first { $0.choreOccurrenceId == occurrence?.id && $0.status == "AWAITING_APPROVAL" }
@@ -63,5 +73,77 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
         var canComplete = false
         var canApprove = false
         var canReject = false
+    }
+}
+
+nonisolated struct ChoreHistoryEntry: Decodable, Identifiable, Sendable {
+    let choreId: UUID
+    let completionId: UUID
+    let memberName: String
+    let householdId: UUID
+    let memberId: UUID
+    let title: String
+    let submittedAt: Date
+    var id: UUID { completionId }
+}
+
+enum ChoreSection: String, CaseIterable, Identifiable {
+    case overdue = "Overdue", today = "Today", inProgress = "In progress"
+    case approval = "Awaiting approval", anytime = "Anytime", idle = "Whenever needed", upcoming = "Upcoming"
+    var id: Self { self }
+
+    var symbol: String {
+        switch self {
+        case .overdue: "exclamationmark.circle"
+        case .today: "sun.max"
+        case .inProgress: "play.circle"
+        case .approval: "person.badge.clock"
+        case .anytime: "checklist"
+        case .idle: "hand.tap"
+        case .upcoming: "calendar"
+        }
+    }
+}
+
+extension ChoreResponse {
+    func section(at now: Date, calendar: Calendar = .autoupdatingCurrent) -> ChoreSection? {
+        switch occurrence?.occurrenceStatus {
+        case .completed, .skipped, .cancelled, nil: return isOnDemand ? .idle : nil
+        case .awaitingApproval: return .approval
+        case .inProgress: return .inProgress
+        case .pending:
+            if isOnDemand { return .inProgress }
+            guard let due = occurrence?.dueAt else {
+                if let scheduled = occurrence?.scheduledAt, scheduled > now { return .upcoming }
+                return .anytime
+            }
+            if due < now { return .overdue }
+            return calendar.isDate(due, inSameDayAs: now) ? .today : .upcoming
+        }
+    }
+}
+
+extension ChoreResponse.Schedule {
+    var summary: String {
+        guard let recurrenceUnit else { return String(localized: "Whenever needed") }
+        var components = DateComponents()
+        let unit: Calendar.Component = switch recurrenceUnit {
+        case .hour: .hour
+        case .day: .day
+        case .week: .weekOfMonth
+        case .month: .month
+        case .year: .year
+        }
+        components.setValue(recurrenceInterval, for: unit)
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        let interval = formatter.string(from: components) ?? String(recurrenceInterval)
+        if scheduleType == "AFTER_COMPLETION" { return String(localized: "Every \(interval) after completion") }
+        if recurrenceUnit == .week, recurrenceInterval == 1, let startsAt {
+            let zone = TimeZone(identifier: timeZoneIdentifier) ?? .autoupdatingCurrent
+            let weekday = startsAt.formatted(Date.FormatStyle(timeZone: zone).weekday(.wide))
+            return String(localized: "Every \(weekday)")
+        }
+        return String(localized: "Every \(interval)")
     }
 }

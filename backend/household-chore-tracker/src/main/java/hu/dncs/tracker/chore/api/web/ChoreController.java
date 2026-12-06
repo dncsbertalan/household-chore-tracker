@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.UUID;
+import hu.dncs.tracker.chore.application.model.ChoreHistoryEntry;
 
 @RestController
 @RequestMapping("/api/v1/chores")
@@ -116,5 +117,17 @@ class ChoreController {
         var created = createChoreUseCase.execute(request.toCommand(), UUID.fromString(authentication.getName()));
         return ResponseEntity.created(URI.create("/api/v1/chores/" + created.chore().getChoreId()))
                 .body(responses.from(created));
+    }
+
+    @GetMapping("/overview")
+    List<ChoreResponse> overview(Authentication authentication) {
+        return responses.overview(getChores.overview(UUID.fromString(authentication.getName())));
+    }
+
+
+    @GetMapping("/history")
+    List<ChoreHistoryEntry> history(
+            @RequestParam(defaultValue = "0") @Min(0) int page, Authentication authentication) {
+        return getChores.history(UUID.fromString(authentication.getName()), page);
     }
 }
