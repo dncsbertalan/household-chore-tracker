@@ -10,12 +10,12 @@ import UniformTypeIdentifiers
 
 final class APIClient: Sendable {
     
-    private let session: URLSession
+    let session: URLSession
     private let decoder: JSONDecoder
     private let encoder: JSONEncoder
-    private let baseURL: URL
+    let baseURL: URL
     private let tokenStore: any TokenStoreProtocol
-    private let tokenRefresher: TokenRefresher
+    let tokenRefresher: TokenRefresher
 
     init(
         baseURL: URL = URL(string: "http://192.168.0.88:8080")!,
@@ -32,19 +32,6 @@ final class APIClient: Sendable {
 
         self.encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-    }
-
-    func eventSocket(rejected: String?) async throws -> (URLSessionWebSocketTask, String) {
-        guard let token = try await tokenRefresher.accessToken(rejected: rejected) else {
-            throw APIError.unauthorized
-        }
-        var components = URLComponents(url: baseURL.appendingPathComponent("api/v1/events"),
-                                       resolvingAgainstBaseURL: false)
-        components?.scheme = baseURL.scheme == "https" ? "wss" : "ws"
-        guard let url = components?.url else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return (session.webSocketTask(with: request), token)
     }
 
     // MARK: - Request with response

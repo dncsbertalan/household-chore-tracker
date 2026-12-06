@@ -4,16 +4,16 @@ import SwiftUI
 @MainActor
 @Observable
 final class ServerEventCoordinator {
-    let notifications = InAppNotifications()
+    private let notifications: InAppNotifications
     private(set) var invitationRevision = 0
     private let monitor = NWPathMonitor()
     private let transport: WebSocketService
     private var monitoring = false
     private var revision: Int?
-    private var seen = Set<UUID>()
 
-    init(client: APIClient) {
-        transport = WebSocketService(client: client)
+    init(transport: WebSocketService, notifications: InAppNotifications) {
+        self.transport = transport
+        self.notifications = notifications
     }
 
     func monitorNetwork(for state: AppState) {
@@ -29,7 +29,6 @@ final class ServerEventCoordinator {
     func update(state: AppState, foreground: Bool) {
         if revision != state.sessionRevision || !state.isAuthenticated {
             transport.stop()
-            seen.removeAll()
             notifications.clear()
             revision = state.sessionRevision
         }
@@ -41,17 +40,12 @@ final class ServerEventCoordinator {
         transport.start {
             self.invitationRevision += 1
         } onEvent: { event in
-            guard state.isAuthenticated, state.sessionRevision == session,
-                  self.seen.insert(event.eventId).inserted else { return }
-            switch event.content {
-            case .invitationReceived(let invitation):
-                self.invitationRevision += 1
-                self.notifications.enqueue(.init(id: event.eventId, title: "Household invitation",
-                    message: "\(invitation.inviterDisplayName) invited you to join \(invitation.householdName).") {
-                        guard state.isAuthenticated, state.sessionRevision == session else { return }
-                        state.openHouseholdInvitations()
-                    })
-            }
+            guard state.isAuthenticated, state.sessionRevision == session else { return }
+            if case .invitationReceived = event.content { self.invitationRevision += 1 }
+            self.notifications.enqueue(event.banner { destination in
+                guard state.isAuthenticated, state.sessionRevision == session else { return }
+                state.open(destination)
+            })
         }
     }
 

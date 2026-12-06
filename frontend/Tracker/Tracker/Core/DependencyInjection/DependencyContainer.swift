@@ -13,6 +13,7 @@ final class DependencyContainer {
     let householdRoleRepository: any HouseholdRoleRepositoryProtocol
     let choreSuggestionRepository: any ChoreSuggestionRepositoryProtocol
     let choreRepository: any ChoreRepositoryProtocol
+    let notifications = InAppNotifications()
     let serverEvents: ServerEventCoordinator
     let avatarImages: AvatarImageCache
     let apiClient: APIClient
@@ -41,7 +42,9 @@ final class DependencyContainer {
         self.choreRepository = choreRepository ?? ChoreRepository(apiClient: resolvedAPIClient)
         self.householdRoleRepository = householdRoleRepository ?? HouseholdRoleRepository(apiClient: resolvedAPIClient)
         self.tokenStore = resolvedTokenStore
-        self.serverEvents = ServerEventCoordinator(client: resolvedAPIClient)
+        let socket = WebSocketService(baseURL: resolvedAPIClient.baseURL, session: resolvedAPIClient.session,
+                                      tokenRefresher: resolvedAPIClient.tokenRefresher)
+        self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications)
         self.avatarImages = AvatarImageCache(client: resolvedAPIClient)
         self.apiClient = resolvedAPIClient
 

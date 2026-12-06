@@ -12,7 +12,11 @@ import Observation
 @Observable
 final class AppState {
     var selectedTab: Tab = .household
-    var shouldOpenInvitations = false
+    enum NotificationDestination: Hashable {
+        case invitations
+        case chore(id: UUID, approval: UUID?)
+    }
+    var notificationDestination: NotificationDestination?
     var selectedHouseholdId: UUID? = nil
     
     var sessionRevision = 0
@@ -24,13 +28,16 @@ final class AppState {
 
     var isOnline = false
     
-    func openHouseholdInvitations() {
-        shouldOpenInvitations = true
-        selectedTab = .household
+    func open(_ destination: NotificationDestination) {
+        notificationDestination = destination
+        switch destination {
+        case .invitations: selectedTab = .household
+        case .chore: selectedTab = .chores
+        }
     }
 
     func authenticationSucceeded() {
-        shouldOpenInvitations = false
+        notificationDestination = nil
         sessionRevision += 1
         currentUser = nil
         currentUserError = nil
@@ -38,7 +45,7 @@ final class AppState {
     }
     
     func authenticationEnded() {
-        shouldOpenInvitations = false
+        notificationDestination = nil
         sessionRevision += 1
         isAuthenticated = false
         currentUser = nil

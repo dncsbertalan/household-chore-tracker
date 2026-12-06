@@ -5,7 +5,12 @@ struct ChoreDetailView: View {
     @State private var viewModel: ChoreDetailViewModel
     @Environment(AppState.self) private var appState
 
-    init(viewModel: ChoreDetailViewModel) { _viewModel = State(initialValue: viewModel) }
+    private let requestedApproval: UUID?
+
+    init(viewModel: ChoreDetailViewModel, requestedApproval: UUID? = nil) {
+        _viewModel = State(initialValue: viewModel)
+        self.requestedApproval = requestedApproval
+    }
 
     var body: some View {
         List {
@@ -48,7 +53,10 @@ struct ChoreDetailView: View {
                         Button("Complete chore") { Task { await viewModel.perform(.complete(occurrence.id)) } }
                     }
                     
-                    if let completion = chore.pendingCompletion {
+                    if let requestedApproval, chore.pendingCompletion?.id != requestedApproval || chore.actions?.canApprove != true {
+                        Text("chore.approval.unavailable").foregroundStyle(.secondary)
+                    }
+                    if let completion = chore.pendingCompletion, requestedApproval == nil || requestedApproval == completion.id {
                         if chore.actions?.canApprove == true {
                             Button("Approve completion") { Task { await viewModel.perform(.approve(completion.id)) } }
                         }

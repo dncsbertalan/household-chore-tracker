@@ -13,6 +13,10 @@ import hu.dncs.tracker.household.domain.model.*;
 import hu.dncs.tracker.household.infrastructure.persistence.*;
 import hu.dncs.tracker.identity.domain.model.User;
 import hu.dncs.tracker.identity.infrastructure.persistence.UserRepository;
+import hu.dncs.tracker.realtime.ServerEvent;
+import hu.dncs.tracker.realtime.UserEventPublisher;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -38,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, ChoreCompletionIntegrationTests.TimeConfig.class})
 class ChoreCompletionIntegrationTests {
+    @MockitoSpyBean UserEventPublisher publisher;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired UserRepository users;
@@ -58,6 +63,10 @@ class ChoreCompletionIntegrationTests {
         var original = active(f);
         var oldId = original.occurrence().choreOccurrenceId();
         var done = act(f, f.user, "occurrences/" + oldId + "/complete", original);
+        for (var member : List.of(f.reviewer1, f.reviewer2)) {
+            verify(publisher).send(eq(member), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
+        }
+        verify(publisher, never()).send(eq(f.user), any());
         var historical = done.occurrences().stream().filter(o -> o.choreOccurrenceId().equals(oldId)).findFirst().orElseThrow();
         assertThat(historical.occurrenceStatus()).isEqualTo(ChoreOccurrenceStatus.COMPLETED);
         assertThat(historical.title()).isEqualTo(original.occurrence().title());
@@ -213,6 +222,23 @@ class ChoreCompletionIntegrationTests {
         var result = detail(f, f.user);
         assertThat(result.occurrences()).hasSize(2);
         assertThat(result.completions().getFirst().approvals()).hasSize(1);
+    }
+
+    @Test void notifiesEligibleReviewersThenAnnouncesOnlyTheFinalApproval() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 2);
+        var pending = complete(f, active(f));
+        for (var reviewer : List.of(f.reviewer1, f.reviewer2)) {
+            verify(publisher).send(eq(reviewer), argThat(e -> e.type() == ServerEvent.Type.CHORE_APPROVAL_REQUESTED));
+        }
+        verify(publisher, never()).send(eq(f.user), any());
+        var path = "completions/" + pending.completions().getFirst().choreCompletionId() + "/approve";
+        act(f, f.reviewer1, path, detail(f, f.reviewer1));
+        verify(publisher, never()).send(any(), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
+        act(f, f.reviewer2, path, detail(f, f.reviewer2));
+        for (var member : List.of(f.user, f.reviewer1)) {
+            verify(publisher).send(eq(member), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
+        }
+        verify(publisher, never()).send(eq(f.reviewer2), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
     }
 
     private ChoreResponse active(Fixture f) throws Exception {

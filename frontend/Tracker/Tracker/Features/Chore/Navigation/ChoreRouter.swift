@@ -14,4 +14,5 @@ final class ChoreRouter {
 
 enum ChoreRoute: Hashable {
     case detail(UUID)
+    case notification(choreId: UUID, approval: UUID?, request: UUID)
 }

@@ -25,11 +25,11 @@ struct HouseholdTabView: View {
         .sheet(item: $router.sheet) { sheet in
             sheetDestination(for: sheet)
         }
-        .onChange(of: appState.shouldOpenInvitations, initial: true) {
-            guard appState.shouldOpenInvitations else { return }
+        .onChange(of: appState.notificationDestination, initial: true) {
+            guard appState.notificationDestination == .invitations else { return }
             router.dismissSheet()
             router.setRoot(.invitations)
-            appState.shouldOpenInvitations = false
+            appState.notificationDestination = nil
         }
         .environment(router)
     }

@@ -37,7 +37,7 @@ struct TrackerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .background(NotificationPresenter(manager: container.serverEvents.notifications))
+                .background(NotificationPresenter(manager: container.notifications))
                 .onChange(of: lifecycle, initial: true) {
                     container.serverEvents.update(state: appState, foreground: phase == .active)
                 }

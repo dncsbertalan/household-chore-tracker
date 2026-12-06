@@ -12,7 +12,7 @@ private struct NotificationBanner: View {
                 dismiss()
             } label: {
                 HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: "bell.fill").foregroundStyle(.tint)
+                    Image(systemName: banner.symbol).foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         Text(banner.title).font(.headline)
                         Text(banner.message).font(.subheadline)

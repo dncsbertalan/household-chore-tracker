@@ -2,12 +2,29 @@ import Foundation
 
 @MainActor
 final class WebSocketService {
-    private let client: APIClient
+    private let baseURL: URL
+    private let session: URLSession
+    private let tokenRefresher: TokenRefresher
     private var loop: Task<Void, Never>?
     private var socket: URLSessionWebSocketTask?
 
-    init(client: APIClient) {
-        self.client = client
+    init(baseURL: URL, session: URLSession, tokenRefresher: TokenRefresher) {
+        self.baseURL = baseURL
+        self.session = session
+        self.tokenRefresher = tokenRefresher
+    }
+
+    private func eventSocket(rejected: String?) async throws -> (URLSessionWebSocketTask, String) {
+        guard let token = try await tokenRefresher.accessToken(rejected: rejected) else {
+            throw APIError.unauthorized
+        }
+        var components = URLComponents(url: baseURL.appendingPathComponent("api/v1/events"),
+                                       resolvingAgainstBaseURL: false)
+        components?.scheme = baseURL.scheme == "https" ? "wss" : "ws"
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return (session.webSocketTask(with: request), token)
     }
 
     func stop() {
@@ -24,7 +41,7 @@ final class WebSocketService {
             var rejected: String?
             while !Task.isCancelled {
                 do {
-                    let (task, token) = try await client.eventSocket(rejected: rejected)
+                    let (task, token) = try await eventSocket(rejected: rejected)
                     try Task.checkCancellation()
                     rejected = nil
                     socket = task
