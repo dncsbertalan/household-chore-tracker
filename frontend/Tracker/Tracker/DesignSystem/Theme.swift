@@ -128,9 +128,13 @@ extension Theme {
         static let textField: CGFloat = 56
         /// Square icon tile shown at the top of a detail or onboarding screen.
         static let iconTile: CGFloat = 80
+        /// Status tile at the leading edge of list rows.
+        static let rowTile: CGFloat = 40
     }
 
     enum AvatarSize {
+        /// Overlapping avatars inside a compact row caption.
+        static let tiny: CGFloat = 22
         /// Inline avatars in dense list rows.
         static let small: CGFloat = 30
         /// Avatars in person rows.

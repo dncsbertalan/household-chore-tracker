@@ -51,6 +51,50 @@ final class HouseholdDetailViewModel {
         }
     }
 
+    private(set) var acting: Set<UUID> = []
+    /// Errors from completing, starting or deleting a chore in the list.
+    var actionErrorMessage: String?
+    private(set) var successCount = 0
+
+    /// Starts or completes a chore from the list.
+    func act(on chore: ChoreResponse) async {
+        guard acting.insert(chore.id).inserted else { return }
+        defer { acting.remove(chore.id) }
+        do {
+            let result: ChoreResponse
+            if chore.actions?.canCreateOccurrence == true {
+                result = try await choreRepository.startOccurrence(choreId: chore.id, version: chore.version, idempotencyKey: UUID())
+            } else if let occurrence = chore.occurrence, chore.actions?.canComplete == true {
+                let request = ChoreActionRequest(version: chore.version, occurrenceVersion: occurrence.version, completionVersion: nil)
+                result = try await choreRepository.perform(choreId: chore.id, action: .complete(occurrence.id), request: request,
+                                                           idempotencyKey: UUID())
+            } else { return }
+            if let index = chores.firstIndex(where: { $0.id == chore.id }) { chores[index] = result }
+            successCount += 1
+        } catch { actionErrorMessage = error.localizedDescription }
+    }
+
+    func delete(_ chore: ChoreResponse) async -> Bool {
+        guard acting.insert(chore.id).inserted else { return false }
+        defer { acting.remove(chore.id) }
+        do {
+            try await choreRepository.delete(choreId: chore.id, version: chore.version, idempotencyKey: UUID())
+            chores.removeAll { $0.id == chore.id }
+            successCount += 1
+            return true
+        } catch {
+            actionErrorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Number of chores each member is assigned to, for the member rows.
+    var choreCounts: [UUID: Int] {
+        chores.reduce(into: [:]) { counts, chore in
+            for id in chore.assignedMemberIds { counts[id, default: 0] += 1 }
+        }
+    }
+
     private func loadHousehold() async {
         guard !isLoading else { return }
         isLoading = true
