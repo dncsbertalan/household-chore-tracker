@@ -27,7 +27,7 @@ struct HouseholdInvitationListItemView: View {
         .containerShape(.rect(cornerRadius: Theme.CornerRadius.xxxl))
         .background(
             RoundedRectangle(cornerRadius: Theme.CornerRadius.xxl)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Theme.Colors.fill)
         )
         .shadow(color: .black.opacity(0.05), radius: 10, x: 0, y: 4)
     }
@@ -36,13 +36,13 @@ struct HouseholdInvitationListItemView: View {
 // MARK: - Subviews
 private extension HouseholdInvitationListItemView {
     var header: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: Theme.Spacing.md) {
             ZStack {
                 ConcentricRectangle(corners: .concentric(minimum: 14), isUniform: true)
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.blue.opacity(0.18),
+                                Theme.Colors.info.opacity(0.18),
                                 Color.purple.opacity(0.12)
                             ],
                             startPoint: .topLeading,
@@ -56,7 +56,7 @@ private extension HouseholdInvitationListItemView {
                     .foregroundStyle(.primary)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                 Text(invitation.householdName)
                     .font(.headline)
                     .fontWeight(.semibold)
@@ -76,7 +76,7 @@ private extension HouseholdInvitationListItemView {
     }
 
     var details: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             infoRow(
                 icon: "person.crop.circle.fill",
                 text: "Invited by \(invitation.invitedByFirstName) \(invitation.invitedByLastName)"
@@ -95,14 +95,14 @@ private extension HouseholdInvitationListItemView {
     }
 
     var actions: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Spacing.md) {
             Button {
                 onDecline?()
             } label: {
                 Text("Decline")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, Theme.Spacing.md)
             }
             .buttonStyle(.glass)
             .disabled(!isPending || isProcessing)
@@ -113,60 +113,28 @@ private extension HouseholdInvitationListItemView {
                 Text("Accept")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, Theme.Spacing.md)
             }
             .buttonStyle(.glassProminent)
             .disabled(!isPending || isProcessing)
         }
-        .padding(.top, 4)
+        .padding(.top, Theme.Spacing.xs)
     }
 
     var statusCapsule: some View {
-        Text(statusText)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(statusForegroundColor)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule().fill(statusBackgroundColor)
-            )
+        StatusBadge(title: invitation.status.label, tint: statusColor)
     }
 
     var isPending: Bool {
         invitation.status == .pending
     }
 
-    var statusText: LocalizedStringKey {
-        invitation.status.label
-    }
-
-    var statusBackgroundColor: Color {
+    var statusColor: Color {
         switch invitation.status {
-        case .pending:
-            return .orange.opacity(0.15)
-        case .accepted:
-            return .green.opacity(0.15)
-        case .declined:
-            return .red.opacity(0.15)
-        case .expired:
-            return .gray.opacity(0.15)
-        case .revoked:
-            return .gray.opacity(0.15)
-        }
-    }
-
-    var statusForegroundColor: Color {
-        switch invitation.status {
-        case .pending:
-            return .orange
-        case .accepted:
-            return .green
-        case .declined:
-            return .red
-        case .expired:
-            return .secondary
-        case .revoked:
-            return .secondary
+        case .pending: Theme.Colors.warning
+        case .accepted: Theme.Colors.success
+        case .declined: Theme.Colors.danger
+        case .expired, .revoked: Theme.Colors.muted
         }
     }
 

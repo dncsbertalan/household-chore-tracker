@@ -10,6 +10,18 @@ final class ChoreDetailViewModel {
     var errorMessage: String?
     private(set) var household: HouseholdResponse?
     private(set) var isActing = false
+    private(set) var recent: [ChoreHistoryEntry] = []
+    private(set) var total = 0
+    private(set) var actionPath: String?
+    private(set) var notice: String?
+    private(set) var mutationCount = 0
+    private var loadedRevision: Int?
+    private var loadToken = UUID()
+    private var needsRefresh = false
+
+    func clearNotice() { notice = nil }
+    func history(page: Int) async throws -> [ChoreHistoryEntry] { try await repository.history(choreId: choreId, page: page) }
+
     var isBusy: Bool { isStarting || isActing || isLoading }
     
     @ObservationIgnored
@@ -24,7 +36,7 @@ final class ChoreDetailViewModel {
         return editable && permissions.contains(.choreUpdate) && permissions.contains(.choreAssignMember)
     }
 
-    @ObservationIgnored private let choreId: UUID
+    @ObservationIgnored let choreId: UUID
     @ObservationIgnored private let repository: any ChoreRepositoryProtocol
     @ObservationIgnored private var startVersion: Int64?
     @ObservationIgnored private var startKey = UUID()
@@ -35,20 +47,40 @@ final class ChoreDetailViewModel {
         self.repository = repository
     }
 
-    func load() async {
-        guard !isBusy else { return }
+    func load(revision: Int? = nil) async {
+        if let revision, revision == loadedRevision { return }
+        guard !isStarting && !isActing else { needsRefresh = true; return }
+        let token = UUID()
+        loadToken = token
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer { if token == loadToken { isLoading = false } }
         do {
-            let response = try await repository.get(choreId: choreId)
+            let response = try await repository.summary(choreId: choreId)
             try Task.checkCancellation()
-            chore = response
-            household = try await householdRepository.get(householdId: response.householdId)
-        } catch is CancellationError {
+            guard token == loadToken else { return }
+            chore = response.chore
+            recent = response.recent
+            total = response.total
+            let members = try await householdRepository.get(householdId: response.chore.householdId)
+            guard !Task.isCancelled, token == loadToken else { return }
+            household = members
+            loadedRevision = revision
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, token == loadToken else { return }
+            if case APIError.notFound = error { chore = nil; household = nil }
+            if case APIError.forbidden = error { chore = nil; household = nil }
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func finishMutation() {
+        isStarting = false
+        isActing = false
+        actionPath = nil
+        if needsRefresh {
+            needsRefresh = false
+            Task { await load() }
         }
     }
 
@@ -56,10 +88,12 @@ final class ChoreDetailViewModel {
         guard let chore, chore.isOnDemand, chore.actions?.canCreateOccurrence == true, !isBusy else { return }
         isStarting = true
         errorMessage = nil
-        defer { isStarting = false }
+        defer { finishMutation() }
         if startVersion != chore.version { startVersion = chore.version; startKey = UUID() }
         do {
             self.chore = try await repository.startOccurrence(choreId: choreId, version: chore.version, idempotencyKey: startKey)
+            notice = "Chore started"
+            mutationCount += 1
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
@@ -81,10 +115,17 @@ final class ChoreDetailViewModel {
                                          completionVersion: chore.pendingCompletion?.version)
         isActing = true
         errorMessage = nil
-        defer { isActing = false }
+        defer { finishMutation() }
         do {
+            actionPath = action.path
             let key = try mutationKey(path: action.path, request: request)
             self.chore = try await repository.perform(choreId: choreId, action: action, request: request, idempotencyKey: key)
+            switch action {
+            case .complete: notice = self.chore?.pendingCompletion == nil ? "Chore completed" : "Completion submitted"
+            case .approve: notice = self.chore?.pendingCompletion == nil ? "Completion finalized" : "Approval recorded"
+            case .reject: notice = "Changes requested"
+            }
+            mutationCount += 1
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -93,11 +134,12 @@ final class ChoreDetailViewModel {
               ids.isSubset(of: Set(household.members.map(\.id))), ids != Set(chore.assignedMemberIds) else { return false }
         isActing = true
         errorMessage = nil
-        defer { isActing = false }
+        defer { finishMutation() }
         do {
             let request = UpdateChoreRequest(chore: chore, assignedMemberIds: ids)
             let key = try mutationKey(path: "update", request: request)
             self.chore = try await repository.update(choreId: choreId, request: request, idempotencyKey: key)
+            mutationCount += 1
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -108,7 +150,7 @@ final class ChoreDetailViewModel {
     func delete() async -> Bool {
         guard let chore, !isBusy, household?.me.householdRole.permissions.contains(.choreDelete) == true else { return false }
         isActing = true
-        defer { isActing = false }
+        defer { finishMutation() }
         do {
             try await repository.delete(choreId: chore.id, version: chore.version,
                 idempotencyKey: mutationKey(path: "delete", request: chore.version))

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Turns a free-text description into a suggested chore the user can review before creating.
 struct ChoreAssistanceView: View {
     @State private var viewModel: ChoreAssistanceViewModel
     let choreRepository: any ChoreRepositoryProtocol
@@ -21,7 +22,7 @@ struct ChoreAssistanceView: View {
             }
             if viewModel.isGenerating {
                 Section {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Theme.Spacing.md) {
                         ProgressView()
                         Text("Preparing your chore suggestion…")
                     }
@@ -35,7 +36,7 @@ struct ChoreAssistanceView: View {
             }
             if let draft = viewModel.suggestion {
                 Section("Suggested chore") {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                         Text(draft.title).font(.headline)
                         if let description = draft.description { Text(description) }
                         LabeledContent("Type", value: draft.pattern.label)

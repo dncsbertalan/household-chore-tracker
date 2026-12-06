@@ -127,6 +127,11 @@ class ChoreCompletionIntegrationTests {
         mvc.perform(get("/api/v1/chores/overview").with(auth)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].actions.canCreateOccurrence").value(true));
         var done = complete(f, active(f));
+        mvc.perform(get(path(f) + "/summary").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.recent.length()").value(1))
+                .andExpect(jsonPath("$.chore.actions.canCreateOccurrence").value(true));
+        mvc.perform(get(path(f) + "/summary").with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/chores/history").with(auth)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].completionId").value(done.completions().getFirst().choreCompletionId().toString()));
         mvc.perform(get("/api/v1/chores/overview").with(auth)).andExpect(status().isOk())
@@ -134,6 +139,37 @@ class ChoreCompletionIntegrationTests {
                 .andExpect(jsonPath("$[0].actions.canComplete").value(false));
         mvc.perform(get("/api/v1/chores/history").with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test void detailSummaryBoundsRecentActivityButKeepsTheFinalizedCount() throws Exception {
+        var f = fixture(ChoreCreationPattern.ON_DEMAND, 0);
+        var response = complete(f, active(f));
+        for (int i = 0; i < 3; i++) {
+            clock.now.updateAndGet(t -> t.plusSeconds(60));
+            response = complete(f, act(f, f.user, "occurrences", response));
+        }
+        var auth = jwt().jwt(j -> j.subject(f.user.toString()));
+        mvc.perform(get(path(f) + "/summary").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.recent.length()").value(3))
+                .andExpect(jsonPath("$.chore.occurrences.length()").value(1))
+                .andExpect(jsonPath("$.chore.completions.length()").value(1));
+        mvc.perform(get("/api/v1/chores/history").param("choreId", response.choreId().toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4));
+        mvc.perform(get("/api/v1/chores/history").param("choreId", UUID.randomUUID().toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test void statisticsCountOnlyFinalizedWorkInTheSelectedHousehold() throws Exception {
+        var f = fixture(ChoreCreationPattern.ON_DEMAND, 0);
+        var auth = jwt().jwt(j -> j.subject(f.user.toString()));
+        var path = "/api/v1/households/" + f.household + "/chores/statistics";
+        mvc.perform(get(path).with(auth)).andExpect(status().isOk()).andExpect(jsonPath("$.buckets").isEmpty());
+        complete(f, active(f));
+        mvc.perform(get(path).param("timeZone", "Europe/Budapest").with(auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.buckets[0].weekIndex").value(7))
+                .andExpect(jsonPath("$.buckets[0].undated").value(1))
+                .andExpect(jsonPath("$.buckets[0].onTime").value(0));
+        mvc.perform(get(path).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString())))).andExpect(status().isForbidden());
     }
 
     @Test void selfApprovalRequiresBothPermissions() throws Exception {

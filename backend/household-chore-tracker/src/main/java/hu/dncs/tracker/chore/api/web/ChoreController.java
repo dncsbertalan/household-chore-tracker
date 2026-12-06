@@ -100,6 +100,14 @@ class ChoreController {
         return ResponseEntity.noContent().build();
     }
 
+    record DetailSummary(ChoreResponse chore, List<ChoreHistoryEntry> recent, long total) {}
+
+    @GetMapping("/{id}/summary")
+    DetailSummary summary(@PathVariable UUID id, Authentication authentication) {
+        var summary = getChore.summary(id, UUID.fromString(authentication.getName()));
+        return new DetailSummary(responses.from(summary.detail()), summary.recent(), summary.total());
+    }
+
     @GetMapping("/{id}")
     ChoreResponse one(@PathVariable UUID id, Authentication authentication) {
         return responses.from(getChore.execute(id, UUID.fromString(authentication.getName())));
@@ -127,7 +135,7 @@ class ChoreController {
 
     @GetMapping("/history")
     List<ChoreHistoryEntry> history(
-            @RequestParam(defaultValue = "0") @Min(0) int page, Authentication authentication) {
-        return getChores.history(UUID.fromString(authentication.getName()), page);
+            @RequestParam(required = false) UUID choreId, @RequestParam(defaultValue = "0") @Min(0) int page, Authentication authentication) {
+        return getChores.history(UUID.fromString(authentication.getName()), choreId, page);
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Sheet for changing who a chore is assigned to.
 struct ChoreAssigneePickerView: View {
     @Bindable var viewModel: ChoreDetailViewModel
     @State private var selection: Set<UUID> = []
@@ -10,17 +11,8 @@ struct ChoreAssigneePickerView: View {
             List {
                 if let household = viewModel.household {
                     ForEach(household.members) { member in
-                        Button {
-                            if selection.contains(member.id) { selection.remove(member.id) }
-                            else { selection.insert(member.id) }
-                        } label: {
-                            HStack {
-                                HouseholdMemberNameView(member: member, isCurrentUser: member.userId == household.me.userId)
-                                Spacer()
-                                if selection.contains(member.id) { Image(systemName: "checkmark") }
-                            }
-                        }
-                        .foregroundStyle(.primary)
+                        SelectableMemberRow(member: member, isCurrentUser: member.userId == household.me.userId,
+                                            isSelected: selection.contains(member.id)) { selection.toggle(member.id) }
                     }
                 }
             }

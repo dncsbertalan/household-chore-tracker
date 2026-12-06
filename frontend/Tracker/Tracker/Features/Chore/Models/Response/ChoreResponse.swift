@@ -5,6 +5,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     let householdId: UUID
     let title: String
     let description: String?
+    var createdAt: Date?
     var assignedMembers: [HouseholdMemberResponse] = []
     var assignedMemberIds: [UUID] = []
     var requiredApprovalCount: Int = 0
@@ -30,6 +31,8 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
         let choreOccurrenceId: UUID
         var title: String?
         var assignedMemberIds: [UUID]?
+        var createdAt: Date?
+        var requiredApprovalCount: Int?
         let scheduledAt: Date?
         let dueAt: Date?
         let occurrenceStatus: Status
@@ -63,6 +66,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     }
     struct Approval: Decodable, Sendable {
         let reviewedByHouseholdMemberId: UUID
+        var reviewedAt: Date?
         let decision: String
     }
     var pendingCompletion: Completion? {
@@ -84,6 +88,7 @@ nonisolated struct ChoreHistoryEntry: Decodable, Identifiable, Sendable {
     let memberId: UUID
     let title: String
     let submittedAt: Date
+    var dueAt: Date?
     var id: UUID { completionId }
 }
 
@@ -124,8 +129,8 @@ extension ChoreResponse {
 }
 
 extension ChoreResponse.Schedule {
-    var summary: String {
-        guard let recurrenceUnit else { return String(localized: "Whenever needed") }
+    var intervalDescription: String? {
+        guard let recurrenceUnit else { return nil }
         var components = DateComponents()
         let unit: Calendar.Component = switch recurrenceUnit {
         case .hour: .hour
@@ -137,7 +142,11 @@ extension ChoreResponse.Schedule {
         components.setValue(recurrenceInterval, for: unit)
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .full
-        let interval = formatter.string(from: components) ?? String(recurrenceInterval)
+        return formatter.string(from: components)
+    }
+
+    var summary: String {
+        guard let interval = intervalDescription else { return String(localized: "Whenever needed") }
         if scheduleType == "AFTER_COMPLETION" { return String(localized: "Every \(interval) after completion") }
         if recurrenceUnit == .week, recurrenceInterval == 1, let startsAt {
             let zone = TimeZone(identifier: timeZoneIdentifier) ?? .autoupdatingCurrent
@@ -146,4 +155,10 @@ extension ChoreResponse.Schedule {
         }
         return String(localized: "Every \(interval)")
     }
+}
+
+nonisolated struct ChoreDetailSummary: Decodable, Sendable {
+    let chore: ChoreResponse
+    let recent: [ChoreHistoryEntry]
+    let total: Int
 }

@@ -23,4 +23,11 @@ class HouseholdChoreController {
     List<ChoreResponse> all(@PathVariable UUID householdId, Authentication authentication) {
         return responses.from(getChores.execute(UUID.fromString(authentication.getName()), householdId));
     }
+
+    @GetMapping("/statistics")
+    GetChoresUseCase.Statistics statistics(@PathVariable UUID householdId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "UTC") String timeZone,
+            Authentication authentication) {
+        return getChores.statistics(UUID.fromString(authentication.getName()), householdId, timeZone);
+    }
 }

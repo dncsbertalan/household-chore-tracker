@@ -29,7 +29,7 @@ struct WelcomeView: View {
                     .foregroundStyle(.tint)
                     .frame(width: 120, height: 120)
                     .background(
-                        Color(.secondarySystemBackground),
+                        Theme.Colors.fill,
                         in: RoundedRectangle(cornerRadius: Theme.CornerRadius.xxxl)
                     )
                 

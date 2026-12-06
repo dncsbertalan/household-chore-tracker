@@ -13,8 +13,19 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
             headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 
-    func history(page: Int) async throws -> [ChoreHistoryEntry] {
-        try await apiClient.request(endpoint: "api/v1/chores/history", queryItems: [.init(name: "page", value: String(page))])
+    func summary(choreId: UUID) async throws -> ChoreDetailSummary {
+        try await apiClient.request(endpoint: "api/v1/chores/\(choreId)/summary")
+    }
+
+    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntry] {
+        var items = [URLQueryItem(name: "page", value: String(page))]
+        if let choreId { items.append(.init(name: "choreId", value: choreId.uuidString)) }
+        return try await apiClient.request(endpoint: "api/v1/chores/history", queryItems: items)
+    }
+
+    func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatistics {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/chores/statistics",
+                                    queryItems: [.init(name: "timeZone", value: timeZone)])
     }
 
     func overview() async throws -> [ChoreResponse] {
