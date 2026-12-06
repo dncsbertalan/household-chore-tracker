@@ -22,10 +22,11 @@ struct RootView: View {
         } else {
             TabView(selection: $appState.selectedTab) {
                 HouseholdTabView()
+                    .id(appState.sessionRevision)
                     .tabItem { Label("tab.name.household", systemImage: "house") }
                     .tag(AppState.Tab.household)
                 
-                Text("faza")
+                ChoreTabView()
                     .tabItem { Label("tab.name.chores", systemImage: "checklist") }
                     .tag(AppState.Tab.chores)
                 

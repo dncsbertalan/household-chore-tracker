@@ -9,6 +9,7 @@ import SwiftUI
 
 struct HouseholdTabView: View {
     @Environment(\.container) private var container
+    @Environment(AppState.self) private var appState
     @State private var router = HouseholdRouter()
     
     var body: some View {
@@ -23,6 +24,12 @@ struct HouseholdTabView: View {
         }
         .sheet(item: $router.sheet) { sheet in
             sheetDestination(for: sheet)
+        }
+        .onChange(of: appState.notificationDestination, initial: true) {
+            guard appState.notificationDestination == .invitations else { return }
+            router.dismissSheet()
+            router.setRoot(.invitations)
+            appState.notificationDestination = nil
         }
         .environment(router)
     }
@@ -49,6 +56,11 @@ struct HouseholdTabView: View {
     private func sheetDestination(for sheet: HouseholdSheet) -> some View {
         NavigationStack {
             switch sheet {
+            case .createChore(let household):
+                CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository), showsCancel: true)
+            case .assistedChore(let household):
+                ChoreAssistanceView(viewModel: ChoreAssistanceViewModel(household: household, repository: container.choreSuggestionRepository),
+                                    choreRepository: container.choreRepository)
             case .createHousehold:
                 CreateHouseholdView(viewModel: CreateHouseholdViewModel(householdRepository: container.householdRepository))
             case .createHouseholdInvitation(let household):

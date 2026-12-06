@@ -6,5 +6,6 @@ public record UserInfo(
         UUID userId,
         String email,
         String firstName,
-        String lastName
+        String lastName,
+        String profileImageUrl
 ) {}

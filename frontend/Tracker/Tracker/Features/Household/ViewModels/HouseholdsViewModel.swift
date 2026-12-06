@@ -14,6 +14,7 @@ final class HouseholdsViewModel {
     private(set) var householdSummaries: [HouseholdSummaryResponse] = []
     private(set) var householdInvitations: [HouseholdInvitationDto] = []
 
+    private var invitationLoad = UUID()
     private(set) var isLoadingInvitations = false
     private(set) var isLoadingSummaries = false
     var summariesErrorMessage: String?
@@ -54,19 +55,20 @@ final class HouseholdsViewModel {
     }
     
     func loadInvitations() async {
-        guard !isLoadingInvitations else { return }
+        let request = UUID()
+        invitationLoad = request
         
         invitationsErrorMessage = nil
         isLoadingInvitations = true
-        defer { isLoadingInvitations = false }
+        defer { if invitationLoad == request { isLoadingInvitations = false } }
 
         do {
             let invitations = try await householdInvitationRepository.getAllCurrentlyActive()
-            try Task.checkCancellation()
+            guard !Task.isCancelled, invitationLoad == request else { return }
             householdInvitations = invitations
         } catch is CancellationError {
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, invitationLoad == request else { return }
             invitationsErrorMessage = error.localizedDescription
         }
     }

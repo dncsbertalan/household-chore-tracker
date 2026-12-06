@@ -22,8 +22,8 @@ class HouseholdResponseMapperTests {
     private final hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository members = mock(hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository.class);
     private final HouseholdResponseMapper responses = new HouseholdResponseMapper(users, members);
     private final JsonMapper json = JsonMapper.builder().build();
-    private final UserInfo ada = new UserInfo(UUID.randomUUID(), "ada@example.com", "Ada", "Lovelace");
-    private final UserInfo grace = new UserInfo(UUID.randomUUID(), "grace@example.com", "Grace", "Hopper");
+    private final UserInfo ada = new UserInfo(UUID.randomUUID(), "ada@example.com", "Ada", "Lovelace", "/api/v1/images/" + UUID.randomUUID());
+    private final UserInfo grace = new UserInfo(UUID.randomUUID(), "grace@example.com", "Grace", "Hopper", null);
 
     @Test
     void everyResponseShapeIncludesTheFrontendUserInfoContract() {
@@ -44,6 +44,7 @@ class HouseholdResponseMapperTests {
             var node = json.readTree(json.writeValueAsString(response));
             assertThat(node.has("userInfo")).isFalse();
             assertThat(node.at("/userId").asString()).isEqualTo(ada.userId().toString());
+            assertThat(node.at("/profileImageUrl").asString()).isEqualTo(ada.profileImageUrl());
             assertThat(node.at("/email").asString()).isEqualTo(ada.email());
             assertThat(node.at("/firstName").asString()).isEqualTo(ada.firstName());
             assertThat(node.at("/lastName").asString()).isEqualTo(ada.lastName());

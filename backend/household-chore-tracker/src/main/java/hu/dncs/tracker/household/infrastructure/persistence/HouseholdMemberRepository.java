@@ -12,6 +12,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface HouseholdMemberRepository extends JpaRepository<HouseholdMember, UUID> {
+    @EntityGraph(attributePaths = {"householdRole", "householdRole.permissions"})
+    @Query("select m from HouseholdMember m where m.householdMemberId in :ids")
+    List<HouseholdMember> findWithRolesByIds(List<UUID> ids);
+
+    @Query("select m.userId from HouseholdMember m where m.household.householdId = :householdId and m.removedAt is null and m.userId <> :actor")
+    List<UUID> otherActiveUserIds(UUID householdId, UUID actor);
+
     boolean existsByHouseholdRole_HouseholdRoleId(UUID roleId);
 
     @EntityGraph(attributePaths = {"household", "householdRole", "householdRole.permissions"})

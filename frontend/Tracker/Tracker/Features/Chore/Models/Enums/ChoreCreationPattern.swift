@@ -17,10 +17,10 @@ nonisolated enum ChoreCreationPattern: String, Codable, CaseIterable, Identifiab
     
     var label: String {
         switch self {
-        case .once: "Once"
-        case .fixed: "Fixed schedule"
-        case .afterCompletion: "After completion"
-        case .onDemand: "On demand"
+        case .once: String(localized: "Just once")
+        case .fixed: String(localized: "On a schedule")
+        case .afterCompletion: String(localized: "After the last completion")
+        case .onDemand: String(localized: "Whenever needed")
         }
     }
     

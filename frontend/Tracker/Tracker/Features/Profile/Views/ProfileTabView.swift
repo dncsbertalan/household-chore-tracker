@@ -28,6 +28,8 @@ struct ProfileTabView: View {
     @ViewBuilder
     private func destination(for route: ProfileRoute) -> some View {
         switch route {
+        case .language:
+            LanguageSettingsView()
         case .main:
             ProfileView()
         }

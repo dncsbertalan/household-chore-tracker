@@ -12,6 +12,11 @@ import Observation
 @Observable
 final class AppState {
     var selectedTab: Tab = .household
+    enum NotificationDestination: Hashable {
+        case invitations
+        case chore(id: UUID, approval: UUID?)
+    }
+    var notificationDestination: NotificationDestination?
     var selectedHouseholdId: UUID? = nil
     
     var sessionRevision = 0
@@ -23,7 +28,16 @@ final class AppState {
 
     var isOnline = false
     
+    func open(_ destination: NotificationDestination) {
+        notificationDestination = destination
+        switch destination {
+        case .invitations: selectedTab = .household
+        case .chore: selectedTab = .chores
+        }
+    }
+
     func authenticationSucceeded() {
+        notificationDestination = nil
         sessionRevision += 1
         currentUser = nil
         currentUserError = nil
@@ -31,6 +45,7 @@ final class AppState {
     }
     
     func authenticationEnded() {
+        notificationDestination = nil
         sessionRevision += 1
         isAuthenticated = false
         currentUser = nil
@@ -38,14 +53,22 @@ final class AppState {
         selectedHouseholdId = nil
     }
 
+    func updateCurrentUser(_ user: CurrentUser, revision: Int) {
+        guard isAuthenticated, sessionRevision == revision, currentUserId == user.id else { return }
+        currentUser = user
+    }
+
     func loadCurrentUser(from repository: any CurrentUserRepositoryProtocol) async {
         guard isAuthenticated else { return }
         let revision = sessionRevision
+        let previousImageURL = currentUser?.profileImageUrl
         currentUserError = nil
         do {
             let user = try await repository.getCurrentUser()
             try Task.checkCancellation()
             guard isAuthenticated, revision == sessionRevision else { return }
+            // A profile upload may have completed while this read was in flight.
+            guard currentUser?.profileImageUrl == previousImageURL else { return }
             currentUser = user
         } catch {
             guard !Task.isCancelled, isAuthenticated, revision == sessionRevision else { return }

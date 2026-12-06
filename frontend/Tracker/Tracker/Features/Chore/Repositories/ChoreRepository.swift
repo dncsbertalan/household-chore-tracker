@@ -7,6 +7,20 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/households/\(householdId)/chores")
     }
 
+    func delete(choreId: UUID, version: Int64, idempotencyKey: UUID) async throws {
+        try await apiClient.request(endpoint: "api/v1/chores/\(choreId)", method: .delete,
+            queryItems: [.init(name: "version", value: String(version)), .init(name: "confirmed", value: "true")],
+            headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
+
+    func history(page: Int) async throws -> [ChoreHistoryEntry] {
+        try await apiClient.request(endpoint: "api/v1/chores/history", queryItems: [.init(name: "page", value: String(page))])
+    }
+
+    func overview() async throws -> [ChoreResponse] {
+        try await apiClient.request(endpoint: "api/v1/chores/overview")
+    }
+
     private struct StartOccurrenceRequest: Encodable { let version: Int64 }
 
     func get(choreId: UUID) async throws -> ChoreResponse {

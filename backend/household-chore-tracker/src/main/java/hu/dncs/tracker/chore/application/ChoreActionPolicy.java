@@ -9,6 +9,11 @@ import static hu.dncs.tracker.household.domain.model.HouseholdPermission.*;
 
 @Component
 public class ChoreActionPolicy {
+    public boolean canApproveNewSubmission(Chore chore, ChoreOccurrence occurrence, ChoreCompletion submission,
+                                           HouseholdMember reviewer) {
+        return actions(chore, null, occurrence, submission, List.of(), reviewer, List.of(occurrence)).canApprove();
+    }
+
     public ChoreActions actions(Chore chore, ChoreSchedule schedule, ChoreOccurrence current,
                                 ChoreCompletion pending, List<ChoreApproval> reviews, HouseholdMember actor, List<ChoreOccurrence> history) {
         if (actor.getRemovedAt() != null || !actor.getHouseholdRole().getHouseholdId().equals(chore.getHouseholdId())) {
@@ -16,12 +21,12 @@ public class ChoreActionPolicy {
         }
         var grants = actor.getHouseholdRole().getPermissions().stream().map(Permission::getName).toList();
         var id = actor.getHouseholdMemberId();
-        boolean complete = grants.contains(CHORE_COMPLETE.name());
+        boolean complete = grants.contains(CHORE_COMPLETE);
         boolean canComplete = complete && current != null && current.isEditable()
                 && (current.getAssignedMemberIds().isEmpty() || current.getAssignedMemberIds().contains(id));
         boolean selfAllowed = pending != null && (!pending.getCompletedByHouseholdMemberId().equals(id)
-                || grants.contains(CHORE_SELF_APPROVE_COMPLETION.name()));
-        boolean canReview = grants.contains(CHORE_APPROVE_COMPLETION.name()) && pending != null
+                || grants.contains(CHORE_SELF_APPROVE_COMPLETION));
+        boolean canReview = grants.contains(CHORE_APPROVE_COMPLETION) && pending != null
                 && current != null && current.getOccurrenceStatus() == ChoreOccurrenceStatus.AWAITING_APPROVAL
                 && pending.getStatus() == ChoreCompletionStatus.AWAITING_APPROVAL
                 && reviews.stream().noneMatch(a -> a.getChoreCompletionId().equals(pending.getChoreCompletionId())

@@ -3,6 +3,42 @@ import XCTest
 
 final class TrackerTests: XCTestCase {
     @MainActor
+    func testOverviewSectionsFollowLifecycleBeforeDeadlines() {
+        let now = Date()
+        var chore = ChoreResponse(choreId: UUID(), householdId: UUID(), title: "Laundry", description: nil)
+        func occurrence(_ status: ChoreResponse.Status, _ due: Date?) -> ChoreResponse.Occurrence {
+            .init(choreOccurrenceId: UUID(), scheduledAt: nil, dueAt: due, occurrenceStatus: status)
+        }
+        chore.occurrence = occurrence(.pending, now.addingTimeInterval(-60))
+        XCTAssertEqual(chore.section(at: now), .overdue)
+        chore.occurrence = occurrence(.awaitingApproval, .distantPast)
+        XCTAssertEqual(chore.section(at: now), .approval)
+        chore.occurrence = occurrence(.completed, .distantPast)
+        XCTAssertNil(chore.section(at: now))
+        chore.schedule = .init(scheduleType: "ON_DEMAND", recurrenceUnit: nil, recurrenceInterval: 1)
+        XCTAssertEqual(chore.section(at: now), .idle)
+        chore.occurrence = occurrence(.pending, nil)
+        XCTAssertEqual(chore.section(at: now), .inProgress)
+    }
+
+    @MainActor
+    func testOverviewUsesLocalDayAcrossMidnightAndDaylightSaving() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Budapest"))
+        let now = try Date.ISO8601FormatStyle().parse("2026-03-28T23:30:00Z")
+        var chore = ChoreResponse(choreId: UUID(), householdId: UUID(), title: "Laundry", description: nil)
+        func section(_ date: String) throws -> ChoreSection? {
+            chore.occurrence = .init(choreOccurrenceId: UUID(), scheduledAt: nil,
+                dueAt: try Date.ISO8601FormatStyle().parse(date), occurrenceStatus: .pending)
+            return chore.section(at: now, calendar: calendar)
+        }
+        XCTAssertEqual(try section("2026-03-29T21:59:00Z"), .today)
+        XCTAssertEqual(try section("2026-03-29T22:00:00Z"), .upcoming)
+        chore.occurrence = .init(choreOccurrenceId: UUID(), scheduledAt: nil, dueAt: nil, occurrenceStatus: .pending)
+        XCTAssertEqual(chore.section(at: now, calendar: calendar), .anytime)
+    }
+
+    @MainActor
     func testLoginPersistsTokensAndSuppliesCSRFWithoutBearer() async throws {
         let store = MemoryTokenStore()
         let service = makeService(store: store)

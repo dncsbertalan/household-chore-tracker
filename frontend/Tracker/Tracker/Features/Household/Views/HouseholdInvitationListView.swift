@@ -10,7 +10,7 @@ import SwiftUI
 struct HouseholdInvitationListView: View {
     @State private var viewModel: HouseholdInvitationListViewModel
     @Environment(HouseholdRouter.self) private var router
-    @Environment(AppState.self) private var appState
+    @Environment(\.container) private var container
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(viewModel: HouseholdInvitationListViewModel) {
@@ -44,7 +44,7 @@ struct HouseholdInvitationListView: View {
                 ProgressView()
             }
         }
-        .task {
+        .task(id: container.serverEvents.invitationRevision) {
             await viewModel.load()
         }
         .refreshable {

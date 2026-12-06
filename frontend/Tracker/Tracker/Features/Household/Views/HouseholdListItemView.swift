@@ -25,7 +25,7 @@ struct HouseholdListItemView: View {
                 
                 HStack {
                     ForEach(household.members) { member in
-                        AvatarView(firstName: member.firstName, lastName: member.lastName, size: 32)
+                        AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl, userID: member.userId, size: 32)
                     }
                 }
             }

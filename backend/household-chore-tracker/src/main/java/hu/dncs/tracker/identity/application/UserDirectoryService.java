@@ -24,7 +24,7 @@ class UserDirectoryService implements UserDirectory {
     public Map<UUID, UserInfo> findUserInfoByIds(Collection<UUID> userIds) {
         if (userIds.isEmpty()) return Map.of();
         return userRepository.findAllById(userIds).stream()
-                .map(user -> new UserInfo(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName()))
+                .map(user -> new UserInfo(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(), user.getProfileImageUrl()))
                 .collect(Collectors.toMap(UserInfo::userId, Function.identity()));
     }
 

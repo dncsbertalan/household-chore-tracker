@@ -11,7 +11,12 @@ struct AvatarView: View {
     let firstName: String
     let lastName: String
 
+    @Environment(\.container) private var container
+    @Environment(AppState.self) private var appState: AppState?
+    @State private var loaded: (url: URL, image: UIImage)?
+
     var imageURL: URL? = nil
+    var userID: UUID? = nil
     var size: CGFloat = 48
 
     private static let colors: [Color] = [
@@ -49,14 +54,21 @@ struct AvatarView: View {
     }
 
     var body: some View {
-        AsyncImage(url: imageURL) { phase in
-            if case .success(let image) = phase {
-                image
+        let url = userID != nil && userID == appState?.currentUserId ? appState?.currentUser?.profileImageUrl : imageURL
+        Group {
+            if let loaded, loaded.url == url {
+                Image(uiImage: loaded.image)
                     .resizable()
                     .scaledToFill()
             } else {
                 placeholder
             }
+        }
+        .task(id: url) {
+            loaded = nil
+            guard let url, let image = try? await container.avatarImages.image(for: url),
+                  !Task.isCancelled else { return }
+            loaded = (url, image)
         }
         .frame(width: size, height: size)
         .clipShape(Circle())

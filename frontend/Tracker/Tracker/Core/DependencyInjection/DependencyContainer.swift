@@ -11,7 +11,11 @@ import Foundation
 final class DependencyContainer {
 
     let householdRoleRepository: any HouseholdRoleRepositoryProtocol
+    let choreSuggestionRepository: any ChoreSuggestionRepositoryProtocol
     let choreRepository: any ChoreRepositoryProtocol
+    let notifications = InAppNotifications()
+    let serverEvents: ServerEventCoordinator
+    let avatarImages: AvatarImageCache
     let apiClient: APIClient
     let householdRepository: any HouseholdRepositoryProtocol
     let householdInvitationRepository: any HouseholdInvitationRepositoryProtocol
@@ -21,6 +25,7 @@ final class DependencyContainer {
 
     init(
         householdRoleRepository: (any HouseholdRoleRepositoryProtocol)? = nil,
+        choreSuggestionRepository: (any ChoreSuggestionRepositoryProtocol)? = nil,
         choreRepository: (any ChoreRepositoryProtocol)? = nil,
         tokenStore: (any TokenStoreProtocol)? = nil,
         apiClient: APIClient? = nil,
@@ -33,9 +38,14 @@ final class DependencyContainer {
         let resolvedAPIClient = apiClient
             ?? APIClient(tokenStore: resolvedTokenStore)
 
+        self.choreSuggestionRepository = choreSuggestionRepository ?? ChoreSuggestionRepository(apiClient: resolvedAPIClient)
         self.choreRepository = choreRepository ?? ChoreRepository(apiClient: resolvedAPIClient)
         self.householdRoleRepository = householdRoleRepository ?? HouseholdRoleRepository(apiClient: resolvedAPIClient)
         self.tokenStore = resolvedTokenStore
+        let socket = WebSocketService(baseURL: resolvedAPIClient.baseURL, session: resolvedAPIClient.session,
+                                      tokenRefresher: resolvedAPIClient.tokenRefresher)
+        self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications)
+        self.avatarImages = AvatarImageCache(client: resolvedAPIClient)
         self.apiClient = resolvedAPIClient
 
         self.authService = authService
@@ -59,6 +69,7 @@ final class DependencyContainer {
     static func mock() -> DependencyContainer {
         DependencyContainer(
             householdRoleRepository: PreviewHouseholdRoleRepository(),
+            choreSuggestionRepository: PreviewChoreSuggestionRepository(),
             choreRepository: PreviewChoreRepository(),
             currentUserRepository: PreviewCurrentUserRepository(),
             householdRepository: PreviewHouseholdRepository(),

@@ -1,5 +1,9 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreChanged;
+import hu.dncs.tracker.chore.api.event.ChoreCompletionChanged;
+import hu.dncs.tracker.chore.application.ChoreActionPolicy;
+import org.springframework.context.ApplicationEventPublisher;
 import hu.dncs.tracker.chore.application.command.ChoreActionCommand;
 import hu.dncs.tracker.chore.application.exception.*;
 import hu.dncs.tracker.chore.application.model.ChoreDetails;
@@ -31,6 +35,8 @@ public class ChoreCompletionUseCase {
     private final HouseholdAuthorizationService authorization;
     private final GetChoreUseCase getChore;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+    private final ChoreActionPolicy policy;
 
     public ChoreDetails start(UUID id, ChoreActionCommand command, UUID userId) {
         var chore = lock(id);
@@ -45,6 +51,7 @@ public class ChoreCompletionUseCase {
         occurrences.save(new ChoreOccurrence(UUID.randomUUID(), chore, null, null, actor.getHouseholdMemberId()));
         chore.recordActivity(actor.getHouseholdMemberId(), clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
         chores.flush();
+        events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         return getChore.execute(id, userId);
     }
 
@@ -63,6 +70,7 @@ public class ChoreCompletionUseCase {
         if (submission.getStatus() == ChoreCompletionStatus.APPROVED) createSuccessor(chore, current, now, actor);
         chore.recordActivity(actor.getHouseholdMemberId(), now);
         chores.flush();
+        publishCompletion(chore, current, submission, userId);
         return getChore.execute(id, userId);
     }
 
@@ -93,10 +101,25 @@ public class ChoreCompletionUseCase {
             submission.resolve(ChoreCompletionStatus.APPROVED, now);
             current.resolveCompletion(true, actor.getHouseholdMemberId());
             createSuccessor(chore, current, now, actor);
+            publishCompletion(chore, current, submission, userId);
+        }
+        if (submission.getStatus() != ChoreCompletionStatus.APPROVED) {
+            events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
         }
         chore.recordActivity(actor.getHouseholdMemberId(), now);
         chores.flush();
         return getChore.execute(id, userId);
+    }
+
+    private void publishCompletion(Chore chore, ChoreOccurrence occurrence, ChoreCompletion completion, UUID actorId) {
+        boolean needsApproval = completion.getStatus() == ChoreCompletionStatus.AWAITING_APPROVAL;
+        var recipients = members.findAllByHousehold_HouseholdId(chore.getHouseholdId()).stream()
+                .filter(member -> needsApproval
+                        ? policy.canApproveNewSubmission(chore, occurrence, completion, member)
+                        : !member.getUserId().equals(actorId))
+                .map(HouseholdMember::getUserId).toList();
+        events.publishEvent(new ChoreCompletionChanged(chore.getChoreId(), completion.getChoreCompletionId(),
+                occurrence.getTitle(), needsApproval, recipients));
     }
 
     private void createSuccessor(Chore chore, ChoreOccurrence completed, Instant now, HouseholdMember actor) {

@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.application.ChoreInputValidator;
 
 import hu.dncs.tracker.chore.application.command.CreateChoreCommand;
@@ -27,6 +28,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class CreateChoreUseCase {
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final ChoreWriteLock writeLock;
     private final HouseholdAuthorizationService householdAuthorizationService;
     private final HouseholdMemberRepository householdMemberRepository;
@@ -66,6 +68,7 @@ public class CreateChoreUseCase {
                 occurrence = choreOccurrenceRepository.saveAndFlush(new ChoreOccurrence(command.choreOccurrenceId(), chore,
                         command.scheduledAt(), command.dueAt(), actorMemberId));
             }
+            events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), authenticatedUserId));
             return new CreatedChore(chore, schedule, occurrence);
         } catch (DataIntegrityViolationException exception) {
             for (Throwable cause = exception; cause != null; cause = cause.getCause()) {

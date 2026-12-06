@@ -21,5 +21,14 @@ public interface ChoreOccurrenceRepository extends JpaRepository<ChoreOccurrence
     List<ChoreOccurrence> findForUpdate(UUID choreId);
 
     @EntityGraph(attributePaths = "assignedMemberIds")
+    @Query("""
+        select o from ChoreOccurrence o where o.choreId in :choreIds
+        and not exists (select newer.choreOccurrenceId from ChoreOccurrence newer
+            where newer.choreId = o.choreId and (newer.createdAt > o.createdAt or
+            (newer.createdAt = o.createdAt and newer.choreOccurrenceId > o.choreOccurrenceId)))
+        """)
+    List<ChoreOccurrence> findLatest(Collection<UUID> choreIds);
+
+    @EntityGraph(attributePaths = "assignedMemberIds")
     List<ChoreOccurrence> findAllByChoreIdIn(Collection<UUID> choreIds);
 }

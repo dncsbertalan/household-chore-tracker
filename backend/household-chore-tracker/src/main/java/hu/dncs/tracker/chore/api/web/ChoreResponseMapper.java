@@ -29,11 +29,16 @@ class ChoreResponseMapper {
     private List<ChoreResponse> enrich(List<ChoreResponse> chores) {
         var ids = chores.stream().flatMap(c -> c.assignedMemberIds().stream()).distinct().toList();
         if (ids.isEmpty()) return chores;
-        var memberships = members.findAllById(ids);
+        var memberships = members.findWithRolesByIds(ids);
         var profiles = users.findUserInfoByIds(memberships.stream().map(m -> m.getUserId()).distinct().toList());
         var byId = memberships.stream().map(m -> HouseholdMemberResponse.from(m, profiles.get(m.getUserId())))
                 .collect(Collectors.toMap(HouseholdMemberResponse::householdMemberId, Function.identity()));
         return chores.stream().map(c -> c.withAssignedMembers(c.assignedMemberIds().stream()
                 .map(byId::get).filter(java.util.Objects::nonNull).toList())).toList();
     }
+
+    List<ChoreResponse> overview(List<ChoreDetails> details) {
+        return enrich(details.stream().map(ChoreResponse::from).toList());
+    }
+
 }

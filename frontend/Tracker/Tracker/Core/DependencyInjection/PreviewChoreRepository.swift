@@ -1,6 +1,30 @@
 import Foundation
 
 nonisolated struct PreviewChoreRepository: ChoreRepositoryProtocol {
+    func delete(choreId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
+    func history(page: Int) async throws -> [ChoreHistoryEntry] { [] }
+
+    func overview() async throws -> [ChoreResponse] {
+        let household = PreviewHouseholdRepository.mockedData[0]
+        func item(_ title: String, _ pattern: String?, _ status: ChoreResponse.Status?, due: Date? = nil) -> ChoreResponse {
+            let schedule = pattern.map { ChoreResponse.Schedule(scheduleType: $0, recurrenceUnit: $0 == "ON_DEMAND" ? nil : .week, recurrenceInterval: 1) }
+            let occurrence = status.map { ChoreResponse.Occurrence(choreOccurrenceId: UUID(), scheduledAt: nil, dueAt: due, occurrenceStatus: $0) }
+            var chore = ChoreResponse(choreId: UUID(), householdId: household.id, title: title, description: nil,
+                schedule: schedule, occurrence: occurrence, actions: .init(canCreateOccurrence: status == nil, canComplete: status == .pending))
+            if status == .awaitingApproval, let occurrence {
+                chore.requiredApprovalCount = 2
+                chore.completions = [.init(choreCompletionId: UUID(), choreOccurrenceId: occurrence.id,
+                    submittedAt: .now, requiredApprovalCount: 2, approvals: [], status: "AWAITING_APPROVAL", version: 0)]
+            }
+            return chore
+        }
+        return [item("Water the basil", nil, .pending, due: .now.addingTimeInterval(-3600)),
+                item("Take out the recycling", "FIXED", .pending, due: .now.addingTimeInterval(172800)),
+                item("Clean the windows", "ON_DEMAND", nil),
+                item("Run the dishwasher", "ON_DEMAND", .pending),
+                item("Replace the filter", "AFTER_COMPLETION", .awaitingApproval)]
+    }
+
     func getAll(householdId: UUID) async throws -> [ChoreResponse] {
         [ChoreResponse(choreId: UUID(), householdId: householdId, title: "Wash dishes", description: "Clean up after dinner."),
          ChoreResponse(choreId: UUID(), householdId: householdId, title: "Take out the recycling", description: nil)]

@@ -2,14 +2,19 @@ package hu.dncs.tracker.identity.api.web;
 
 import hu.dncs.tracker.identity.api.web.response.CurrentUserResponse;
 import hu.dncs.tracker.identity.application.usecase.GetCurrentUserUseCase;
+import hu.dncs.tracker.identity.application.usecase.UpdateProfileImageUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.UUID;
 
 @RestController
@@ -17,6 +22,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class UserController {
     private final GetCurrentUserUseCase getCurrentUser;
+    private final UpdateProfileImageUseCase updateProfileImage;
+
+    @PutMapping(value = "/me/profile-image", consumes = "multipart/form-data")
+    CurrentUserResponse updateImage(@CurrentUserId UUID userId,
+            @RequestPart MultipartFile image)
+            throws IOException {
+        try (var input = image.getInputStream()) {
+            return CurrentUserResponse.from(updateProfileImage.execute(userId, input));
+        }
+    }
 
     @GetMapping("/me")
     ResponseEntity<CurrentUserResponse> me(Authentication authentication) {

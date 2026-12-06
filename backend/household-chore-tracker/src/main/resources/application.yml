@@ -2,6 +2,11 @@ spring:
   application:
     name: household-chore-tracker
 
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+
   datasource:
     url: jdbc:postgresql://localhost:5432/household_chore_tracker
     username: household_app_user
@@ -12,6 +17,9 @@ spring:
     hibernate:
       ddl-auto: validate
 
+images:
+  directory: ${TRACKER_IMAGE_DIRECTORY:${user.home}/.household-chore-tracker/images}
+
 identity:
   tokens:
     secret: ${AUTH_TOKEN_SECRET:}
@@ -19,3 +27,7 @@ identity:
     audience: household-chore-tracker-api
     access-ttl: 15m
     refresh-ttl: 30d
+    
+server:
+  address: 0.0.0.0
+  port: 8080

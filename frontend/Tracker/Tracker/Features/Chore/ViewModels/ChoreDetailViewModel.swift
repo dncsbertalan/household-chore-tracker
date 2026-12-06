@@ -105,6 +105,17 @@ final class ChoreDetailViewModel {
         }
     }
 
+    func delete() async -> Bool {
+        guard let chore, !isBusy, household?.me.householdRole.permissions.contains(.choreDelete) == true else { return false }
+        isActing = true
+        defer { isActing = false }
+        do {
+            try await repository.delete(choreId: chore.id, version: chore.version,
+                idempotencyKey: mutationKey(path: "delete", request: chore.version))
+            return true
+        } catch { errorMessage = error.localizedDescription; return false }
+    }
+
     private func mutationKey(path: String, request: some Encodable) throws -> UUID {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
