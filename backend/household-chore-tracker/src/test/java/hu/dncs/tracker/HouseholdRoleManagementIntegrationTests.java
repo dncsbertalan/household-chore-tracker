@@ -61,7 +61,7 @@ class HouseholdRoleManagementIntegrationTests {
         assertThat(userInfo.firstName()).isEqualTo(account.getFirstName());
         assertThat(userInfo.lastName()).isEqualTo(account.getLastName());
         assertThat(original.permissions()).extracting(PermissionResponse::name).contains("CHORE_SELF_APPROVE_COMPLETION");
-        assertThat(role(original, f.role).permissions()).extracting(PermissionResponse::name).doesNotContain("CHORE_SELF_APPROVE_COMPLETION");
+        assertThat(role(original, f.role).permissions()).doesNotContain(CHORE_SELF_APPROVE_COMPLETION);
         var choreId = UUID.randomUUID();
         var created = createChore.execute(new CreateChoreCommand(choreId, f.household, "Test", null, ChoreCreationPattern.ONCE,
                 null, 1, null, null, "Europe/Budapest", List.of(f.member), 1, null, UUID.randomUUID()), f.user);
@@ -76,8 +76,7 @@ class HouseholdRoleManagementIntegrationTests {
         grants.add(CHORE_SELF_APPROVE_COMPLETION);
         var updated = decode(update(f, f.user, target, "Administrator", grants).andExpect(status().isOk()).andReturn());
         assertThat(role(updated, f.role).version()).isGreaterThan(target.version());
-        assertThat(updated.household().members().getFirst().householdRole().permissions()).extracting(PermissionResponse::name)
-                .contains("CHORE_SELF_APPROVE_COMPLETION");
+        assertThat(updated.household().members().getFirst().householdRole().permissions()).contains(CHORE_SELF_APPROVE_COMPLETION);
         var allowed = readChore(f, choreId);
         assertThat(allowed.actions().canApprove()).isTrue();
         mvc.perform(post("/api/v1/chores/" + choreId + "/completions/" + allowed.completions().getFirst().choreCompletionId() + "/approve")
