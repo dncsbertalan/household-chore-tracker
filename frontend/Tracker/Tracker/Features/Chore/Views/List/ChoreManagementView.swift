@@ -7,17 +7,43 @@ struct ChoreManagementView: View {
     @Environment(\.container) private var container
     @State private var creationHousehold: HouseholdResponse?
     @State private var isOpeningForm = false
+    @State private var editing: ChoreResponse?
+    @State private var deleting: ChoreResponse?
 
     var body: some View {
         List {
             ForEach(viewModel.groups) { group in
-                Section(group.name ?? "") {
+                Section {
                     ForEach(group.chores) { chore in
-                        NavigationLink(chore.title, value: ChoreRoute.detail(chore.id))
+                        NavigationLink(value: ChoreRoute.detail(chore.id)) {
+                            ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
+                        }
+                        .choreRowActions(ChoreRowPermissions(chore: chore,
+                                                             permissions: viewModel.permissions(for: chore, userId: appState.currentUserId)),
+                                         isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
+                                         onQuickAction: { Task { await viewModel.act(on: chore) } },
+                                         onEdit: { editing = chore },
+                                         onDelete: { deleting = chore })
                     }
+                } header: {
+                    Label(group.name ?? "", systemImage: "house")
+                } footer: {
+                    Text("\(group.chores.count) chores, including finished and on-demand ones.")
                 }
             }
         }
+        .listSectionSpacing(Theme.Spacing.xl)
+        .overlay {
+            if viewModel.chores.isEmpty && !viewModel.isLoading {
+                ContentUnavailableView("No chores yet", systemImage: "checklist",
+                                       description: Text("Tap + to create a chore in one of your households."))
+            }
+        }
+        .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
+                        onDelete: { chore in
+                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
+                        },
+                        onChange: { Task { await viewModel.load() } })
         .navigationTitle("Manage chores")
         .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
         .toolbar {

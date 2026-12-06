@@ -71,6 +71,32 @@ final class ChoreListViewModel {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// Deletes a chore and drops it from the list right away.
+    func delete(_ chore: ChoreResponse) async -> Bool {
+        guard acting.insert(chore.id).inserted else { return false }
+        defer { acting.remove(chore.id) }
+        let key = retryKeys[chore.id].flatMap { $0.0 == chore.version ? $0.1 : nil } ?? UUID()
+        retryKeys[chore.id] = (chore.version, key)
+        do {
+            try await repository.delete(choreId: chore.id, version: chore.version, idempotencyKey: key)
+            chores.removeAll { $0.id == chore.id }
+            retryKeys[chore.id] = nil
+            successCount += 1
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// The current user's permissions in the chore's household.
+    func permissions(for chore: ChoreResponse, userId: UUID?) -> [HouseholdPermission] {
+        households.first { $0.id == chore.householdId }?
+            .members.first { $0.userId == userId }?.householdRole.permissions ?? []
+    }
+
+    func household(_ id: UUID) async throws -> HouseholdResponse { try await householdRepository.get(householdId: id) }
+
     func history(page: Int) async throws -> [ChoreHistoryEntry] { try await repository.history(choreId: nil, page: page) }
 
     var groups: [HouseholdGroup] {

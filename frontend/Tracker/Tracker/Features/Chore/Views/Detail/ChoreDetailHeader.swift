@@ -3,6 +3,8 @@ import SwiftUI
 /// Icon, title, schedule and status badge at the top of the chore detail screen.
 struct ChoreDetailHeader: View {
     let detail: ChoreDetailPresentation
+    /// The household the chore belongs to, shown under the schedule.
+    var householdName: String?
 
     var body: some View {
         VStack(spacing: Theme.Spacing.md) {
@@ -14,6 +16,11 @@ struct ChoreDetailHeader: View {
                 Text(detail.chore.schedule?.summary ?? String(localized: "Just once"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                if let householdName {
+                    Label(householdName, systemImage: "house")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             StatusBadge(title: LocalizedStringKey(detail.status), systemImage: detail.symbol, tint: detail.tint)
         }

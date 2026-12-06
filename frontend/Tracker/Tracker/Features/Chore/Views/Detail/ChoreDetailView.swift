@@ -72,7 +72,7 @@ struct ChoreDetailView: View {
     private func content(_ detail: ChoreDetailPresentation) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
-                ChoreDetailHeader(detail: detail)
+                ChoreDetailHeader(detail: detail, householdName: viewModel.household?.name)
                 if let submission = detail.chore.pendingCompletion ?? detail.rejection {
                     ChoreReviewPanel(submission: submission, household: viewModel.household, chore: detail.chore)
                 }

@@ -45,7 +45,22 @@ public class LocalImageStore {
         }
     }
 
+    /**
+     * Decodes a JPEG or PNG and re-encodes it as a JPEG whose longer side is at most about {@code maxSide} pixels.
+     * Re-encoding drops metadata such as location, and the smaller image is cheaper to process.
+     */
+    public byte[] toJpeg(InputStream source, int maxSide) throws IOException {
+        var image = decode(source, maxSide);
+        var output = new java.io.ByteArrayOutputStream();
+        if (!ImageIO.write(image, "jpeg", output)) throw new IOException("JPEG encoder unavailable");
+        return output.toByteArray();
+    }
+
     private BufferedImage decode(InputStream source) {
+        return decode(source, 2048);
+    }
+
+    private BufferedImage decode(InputStream source, int maxSide) {
         try (var input = new MemoryCacheImageInputStream(source)) {
             var readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) throw invalidImage();
@@ -57,7 +72,7 @@ public class LocalImageStore {
                 int height = reader.getHeight(0);
                 if ((long) width * height > 50_000_000L) throw invalidImage();
                 var options = reader.getDefaultReadParam();
-                int sample = Math.max(1, (Math.max(width, height) + 2047) / 2048);
+                int sample = Math.max(1, (Math.max(width, height) + maxSide - 1) / maxSide);
                 options.setSourceSubsampling(sample, sample, 0, 0);
                 var decoded = reader.read(0, options);
                 var rgb = new BufferedImage(decoded.getWidth(), decoded.getHeight(), BufferedImage.TYPE_INT_RGB);

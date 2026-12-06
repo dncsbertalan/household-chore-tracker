@@ -11,6 +11,7 @@ struct HouseholdMemberDetailView: View {
     @Environment(\.container) private var container
     @State private var showsNicknameEditor = false
     @State private var viewModel: HouseholdMemberDetailViewModel
+    @State private var chores: [ChoreResponse]?
     private var member: HouseholdMemberResponse { viewModel.member }
     let isCurrentUser: Bool
     
@@ -52,7 +53,32 @@ struct HouseholdMemberDetailView: View {
             Section {
                 LabeledContent("Joined", value: member.joinedAt.formatted(date: .abbreviated, time: .omitted))
             }
+
+            // MARK: Chores
+            Section {
+                if let chores {
+                    if chores.isEmpty {
+                        Text(isCurrentUser ? "You aren't assigned to any chores here." : "Not assigned to any chores here.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(chores) { chore in
+                        NavigationLink {
+                            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: chore.id, repository: container.choreRepository,
+                                                                            householdRepository: container.householdRepository))
+                        } label: {
+                            ChoreRow(chore: chore)
+                        }
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            } header: {
+                Text("Assigned chores")
+            } footer: {
+                Text("Chores with no one assigned can be done by anyone and aren't listed here.")
+            }
         }
+        .task(id: container.serverEvents.choreRevision) { await loadChores() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsNicknameEditor = true } label: {
@@ -77,6 +103,14 @@ struct HouseholdMemberDetailView: View {
             .scrollEdgeEffectStyle(.soft, for: .top)
     }
     
+    private func loadChores() async {
+        guard let all = try? await container.choreRepository.getAll(householdId: member.householdId) else {
+            if chores == nil { chores = [] }
+            return
+        }
+        chores = all.filter { $0.assignedMemberIds.contains(member.id) || $0.occurrence?.assignedMemberIds?.contains(member.id) == true }
+    }
+
     private var roleLabel: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text("Role").font(.subheadline).foregroundStyle(.secondary)

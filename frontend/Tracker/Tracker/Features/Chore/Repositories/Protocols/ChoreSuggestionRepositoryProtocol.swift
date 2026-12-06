@@ -1,5 +1,6 @@
 import Foundation
 
 nonisolated protocol ChoreSuggestionRepositoryProtocol: Sendable {
-    func suggest(householdId: UUID, description: String, timeZone: String, idempotencyKey: UUID) async throws -> ChoreSuggestion
+    /// - Parameter photo: An optional JPEG of the task. The assistant drafts from it together with the description.
+    func suggest(householdId: UUID, description: String, photo: Data?, timeZone: String, idempotencyKey: UUID) async throws -> ChoreSuggestion
 }

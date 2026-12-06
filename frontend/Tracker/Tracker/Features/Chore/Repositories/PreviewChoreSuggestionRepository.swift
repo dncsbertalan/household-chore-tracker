@@ -1,7 +1,7 @@
 import Foundation
 
 struct PreviewChoreSuggestionRepository: ChoreSuggestionRepositoryProtocol {
-    func suggest(householdId: UUID, description: String, timeZone: String, idempotencyKey: UUID) async throws -> ChoreSuggestion {
+    func suggest(householdId: UUID, description: String, photo: Data?, timeZone: String, idempotencyKey: UUID) async throws -> ChoreSuggestion {
         ChoreSuggestion(title: "Clean the kitchen", description: "Wipe the counters and sweep the floor.",
                         pattern: .once, recurrenceUnit: nil, recurrenceInterval: 1, scheduledAt: nil,
                         dueAt: nil, assignedMemberIds: [], requiredApprovalCount: 0,
