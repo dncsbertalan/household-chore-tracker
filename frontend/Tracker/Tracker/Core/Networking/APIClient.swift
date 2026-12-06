@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 
 final class APIClient: Sendable {
     
@@ -56,9 +57,12 @@ final class APIClient: Sendable {
     ) async throws -> T {
         let data = try await execute(endpoint: endpoint, method: method, body: body, queryItems: queryItems, headers: headers)
 
-        // Decode response
+        return try decode(T.self, from: data)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         do {
-            return try decoder.decode(T.self, from: data)
+            return try decoder.decode(type, from: data)
         } catch {
             throw APIError.decodingFailed(error)
         }
@@ -75,14 +79,28 @@ final class APIClient: Sendable {
         _ = try await execute(endpoint: endpoint, method: method, body: body, queryItems: queryItems, headers: headers)
     }
 
-    func uploadProfileImage(_ jpeg: Data) async throws -> CurrentUser {
+    func uploadImage<Response: Decodable>(
+        _ image: Data,
+        type: UTType,
+        endpoint: String,
+        method: HTTPMethod = .post
+    ) async throws -> Response {
+        guard type.conforms(to: .image), let mimeType = type.preferredMIMEType else {
+            throw CocoaError(.featureUnsupported)
+        }
+
         let boundary = UUID().uuidString
-        var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"image\"; filename=\"profile.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".utf8)
-        body.append(jpeg)
+        let filename = type.preferredFilenameExtension.map { "image.\($0)" } ?? "image"
+        var body = Data("--\(boundary)\r\n".utf8)
+        body.append(Data("Content-Disposition: form-data; name=\"image\"; filename=\"\(filename)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(image)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
-        let data = try await execute(endpoint: "api/v1/users/me/profile-image", method: .put,
-                                     headers: ["Content-Type": "multipart/form-data; boundary=\(boundary)"], rawBody: body)
-        return try decoder.decode(CurrentUser.self, from: data)
+
+        let data = try await execute(endpoint: endpoint, method: method,
+                                     headers: ["Content-Type": "multipart/form-data; boundary=\(boundary)"],
+                                     rawBody: body)
+        return try decode(Response.self, from: data)
     }
 
     // MARK: - Core request execution

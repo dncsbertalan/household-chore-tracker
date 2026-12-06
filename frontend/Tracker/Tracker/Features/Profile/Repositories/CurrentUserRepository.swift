@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 
 nonisolated struct CurrentUserRepository: CurrentUserRepositoryProtocol {
     private let apiClient: APIClient
@@ -13,7 +14,7 @@ nonisolated struct CurrentUserRepository: CurrentUserRepositoryProtocol {
     init(apiClient: APIClient) { self.apiClient = apiClient }
 
     func uploadProfileImage(_ data: Data) async throws -> CurrentUser {
-        try await apiClient.uploadProfileImage(data)
+        try await apiClient.uploadImage(data, type: .jpeg, endpoint: "api/v1/users/me/profile-image", method: .put)
     }
 
     func getCurrentUser() async throws -> CurrentUser {
