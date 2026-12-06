@@ -18,6 +18,7 @@ final class HouseholdInvitationListViewModel {
     private var acceptKeys: [UUID: UUID] = [:]
     private var declineKeys: [UUID: UUID] = [:]
 
+    private var invitationLoad = UUID()
     private(set) var isLoading = false
     var errorMessage: String?
     
@@ -29,19 +30,20 @@ final class HouseholdInvitationListViewModel {
     }
 
     func load() async {
-        guard !isLoading else { return }
+        let request = UUID()
+        invitationLoad = request
         
         errorMessage = nil
         isLoading = true
-        defer { isLoading = false }
+        defer { if invitationLoad == request { isLoading = false } }
 
         do {
             let invitations = try await householdInvitationRepository.getAllCurrentlyActive()
-            try Task.checkCancellation()
+            guard !Task.isCancelled, invitationLoad == request else { return }
             householdInvitations = invitations.filter { !completedInvitationIDs.contains($0.id) }
         } catch is CancellationError {
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, invitationLoad == request else { return }
             errorMessage = error.localizedDescription
         }
     }

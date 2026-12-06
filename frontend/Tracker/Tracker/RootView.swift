@@ -22,6 +22,7 @@ struct RootView: View {
         } else {
             TabView(selection: $appState.selectedTab) {
                 HouseholdTabView()
+                    .id(appState.sessionRevision)
                     .tabItem { Label("tab.name.household", systemImage: "house") }
                     .tag(AppState.Tab.household)
                 

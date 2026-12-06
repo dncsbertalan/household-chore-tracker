@@ -13,6 +13,8 @@ import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRepository;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRoleRepository;
 import hu.dncs.tracker.identity.api.UserDirectory;
 import hu.dncs.tracker.identity.api.UserInfo;
+import hu.dncs.tracker.household.api.event.InvitationCreated;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Service;
@@ -42,6 +44,7 @@ public class HouseholdInvitationService {
     private final HouseholdAuthorizationService householdAuthorizationService;
     private final UserDirectory userDirectory;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     private static void requirePending(HouseholdInvitation invitation, Instant now) {
         if (invitation.statusAt(now) == EXPIRED) {
@@ -66,7 +69,8 @@ public class HouseholdInvitationService {
                 .filter(candidate -> householdId.equals(candidate.getHouseholdId()))
                 .orElseThrow(() -> new HouseholdInvitationException(INVALID_REQUEST, "The invited role must belong to this household."));
 
-        userDirectory.findUserIdByEmail(command.email()).ifPresent(userId -> requireNotMember(householdId, userId));
+        var recipient = userDirectory.findUserIdByEmail(command.email());
+        recipient.ifPresent(userId -> requireNotMember(householdId, userId));
 
         var now = clock.instant();
         householdInvitationRepository.findPending(householdId, command.email())
@@ -82,19 +86,22 @@ public class HouseholdInvitationService {
         var invitation = householdInvitationRepository.saveAndFlush(new HouseholdInvitation(UUID.randomUUID(), household,
                 command.email(), callerId, role, now, now.plus(INVITATION_TTL)));
 
-        return HouseholdInvitationDetails.from(invitation, getUserInfo(callerId), now);
+        var inviter = getUserInfo(callerId);
+        recipient.ifPresent(id -> events.publishEvent(new InvitationCreated(id, invitation.getHouseholdInvitationId(),
+                householdId, household.getName(), callerId, inviter.firstName() + " " + inviter.lastName())));
+        return HouseholdInvitationDetails.from(invitation, inviter, now);
     }
 
     public List<HouseholdInvitationDetails> inbox(UUID callerId) {
         var email = requireEmail(callerId);
         var now = clock.instant();
         return householdInvitationRepository.findInbox(email, now).stream()
-                .map(invitation -> HouseholdInvitationDetails.from(invitation, getUserInfo(callerId), now)).toList();
+                .map(invitation -> HouseholdInvitationDetails.from(invitation, getUserInfo(invitation.getInvitedByUserId()), now)).toList();
     }
 
     public HouseholdInvitationDetails get(UUID invitationId, UUID callerId) {
         var invitation = requireRecipient(invitationId, requireEmail(callerId));
-        return HouseholdInvitationDetails.from(invitation, getUserInfo(callerId), clock.instant());
+        return HouseholdInvitationDetails.from(invitation, getUserInfo(invitation.getInvitedByUserId()), clock.instant());
     }
 
     public List<HouseholdInvitationDetails> forHousehold(UUID householdId, UUID callerId) {
@@ -102,7 +109,7 @@ public class HouseholdInvitationService {
         householdAuthorizationService.requirePermission(householdId, callerId, HOUSEHOLD_MEMBER_INVITE);
         var now = clock.instant();
         return householdInvitationRepository.findForHousehold(householdId).stream()
-                .map(invitation -> HouseholdInvitationDetails.from(invitation, getUserInfo(callerId), now)).toList();
+                .map(invitation -> HouseholdInvitationDetails.from(invitation, getUserInfo(invitation.getInvitedByUserId()), now)).toList();
     }
 
     @Transactional

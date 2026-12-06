@@ -12,6 +12,7 @@ import Observation
 @Observable
 final class AppState {
     var selectedTab: Tab = .household
+    var shouldOpenInvitations = false
     var selectedHouseholdId: UUID? = nil
     
     var sessionRevision = 0
@@ -23,7 +24,13 @@ final class AppState {
 
     var isOnline = false
     
+    func openHouseholdInvitations() {
+        shouldOpenInvitations = true
+        selectedTab = .household
+    }
+
     func authenticationSucceeded() {
+        shouldOpenInvitations = false
         sessionRevision += 1
         currentUser = nil
         currentUserError = nil
@@ -31,6 +38,7 @@ final class AppState {
     }
     
     func authenticationEnded() {
+        shouldOpenInvitations = false
         sessionRevision += 1
         isAuthenticated = false
         currentUser = nil

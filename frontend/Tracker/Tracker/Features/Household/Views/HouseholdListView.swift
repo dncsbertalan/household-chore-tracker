@@ -61,7 +61,10 @@ struct HouseholdListView: View {
             }
         }
         .task {
-            await viewModel.load()
+            await viewModel.loadSummaries()
+        }
+        .task(id: container.realtime.invitationRevision) {
+            await viewModel.loadInvitations()
         }
         .onChange(of: router.sheet) { oldValue, newValue in
             if oldValue == .createHousehold && newValue == nil {

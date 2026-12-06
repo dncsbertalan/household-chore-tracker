@@ -33,6 +33,19 @@ final class APIClient: Sendable {
         encoder.dateEncodingStrategy = .iso8601
     }
 
+    func eventSocket(rejected: String?) async throws -> (URLSessionWebSocketTask, String) {
+        guard let token = try await tokenRefresher.accessToken(rejected: rejected) else {
+            throw APIError.unauthorized
+        }
+        var components = URLComponents(url: baseURL.appendingPathComponent("api/v1/events"),
+                                       resolvingAgainstBaseURL: false)
+        components?.scheme = baseURL.scheme == "https" ? "wss" : "ws"
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return (session.webSocketTask(with: request), token)
+    }
+
     // MARK: - Request with response
     func request<T: Decodable>(
         endpoint: String,

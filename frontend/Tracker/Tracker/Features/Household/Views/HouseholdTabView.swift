@@ -9,6 +9,7 @@ import SwiftUI
 
 struct HouseholdTabView: View {
     @Environment(\.container) private var container
+    @Environment(AppState.self) private var appState
     @State private var router = HouseholdRouter()
     
     var body: some View {
@@ -23,6 +24,12 @@ struct HouseholdTabView: View {
         }
         .sheet(item: $router.sheet) { sheet in
             sheetDestination(for: sheet)
+        }
+        .onChange(of: appState.shouldOpenInvitations, initial: true) {
+            guard appState.shouldOpenInvitations else { return }
+            router.dismissSheet()
+            router.setRoot(.invitations)
+            appState.shouldOpenInvitations = false
         }
         .environment(router)
     }
