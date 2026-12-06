@@ -37,15 +37,15 @@ struct TrackerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .background(NotificationPresenter(manager: container.realtime.notifications))
+                .background(NotificationPresenter(manager: container.serverEvents.notifications))
                 .onChange(of: lifecycle, initial: true) {
-                    container.realtime.update(state: appState, foreground: phase == .active)
+                    container.serverEvents.update(state: appState, foreground: phase == .active)
                 }
                 .onChange(of: phase) {
-                    if phase == .active && appState.isAuthenticated { container.realtime.foregrounded() }
+                    if phase == .active && appState.isAuthenticated { container.serverEvents.foregrounded() }
                 }
                 .task {
-                    container.realtime.monitorNetwork(for: appState)
+                    container.serverEvents.monitorNetwork(for: appState)
                     await appState.restoreAuthentication(from: container.tokenStore)
                 }
         }

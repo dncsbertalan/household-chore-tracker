@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct RealtimeEvent: Decodable, Sendable {
+nonisolated struct ServerEvent: Decodable, Sendable {
     let eventId: UUID
     let timestamp: Date
     let content: Content

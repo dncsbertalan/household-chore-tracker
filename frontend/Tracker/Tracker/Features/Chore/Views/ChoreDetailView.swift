@@ -68,7 +68,7 @@ struct ChoreDetailView: View {
                     if chore.assignedMembers.isEmpty { Text("Unassigned").foregroundStyle(.secondary) }
                     ForEach(chore.assignedMembers) { member in
                         HStack {
-                            AvatarView(firstName: member.firstName, lastName: member.lastName, size: 36)
+                            AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl, userID: member.userId, size: 36)
                             HouseholdMemberNameView(member: member, isCurrentUser: member.userId == appState.currentUserId)
                         }
                     }

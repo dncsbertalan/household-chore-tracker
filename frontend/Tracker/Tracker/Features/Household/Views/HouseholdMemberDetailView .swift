@@ -24,7 +24,7 @@ struct HouseholdMemberDetailView: View {
             // MARK: Name and profile pic
             Section {
                 VStack(spacing: Theme.Spacing.lg) {
-                    AvatarView(firstName: member.firstName, lastName: member.lastName, size: 104)
+                    AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl, userID: member.userId, size: 104)
                     HouseholdMemberNameView(member: member, isCurrentUser: isCurrentUser,
                                             font: .title.bold(), alignment: .center)
                     .multilineTextAlignment(.center)

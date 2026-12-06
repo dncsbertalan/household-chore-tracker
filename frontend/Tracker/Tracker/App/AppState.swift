@@ -46,14 +46,22 @@ final class AppState {
         selectedHouseholdId = nil
     }
 
+    func updateCurrentUser(_ user: CurrentUser, revision: Int) {
+        guard isAuthenticated, sessionRevision == revision, currentUserId == user.id else { return }
+        currentUser = user
+    }
+
     func loadCurrentUser(from repository: any CurrentUserRepositoryProtocol) async {
         guard isAuthenticated else { return }
         let revision = sessionRevision
+        let previousImageURL = currentUser?.profileImageUrl
         currentUserError = nil
         do {
             let user = try await repository.getCurrentUser()
             try Task.checkCancellation()
             guard isAuthenticated, revision == sessionRevision else { return }
+            // A profile upload may have completed while this read was in flight.
+            guard currentUser?.profileImageUrl == previousImageURL else { return }
             currentUser = user
         } catch {
             guard !Task.isCancelled, isAuthenticated, revision == sessionRevision else { return }

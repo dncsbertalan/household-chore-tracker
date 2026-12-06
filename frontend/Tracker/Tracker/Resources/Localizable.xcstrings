@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "profile.changePicture" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change profile picture" } },
+        "hu" : { "stringUnit" : { "state" : "translated", "value" : "Profilkép módosítása" } }
+      }
+    },
     "Household invitation" : {
       "localizations" : {
         "en" : {

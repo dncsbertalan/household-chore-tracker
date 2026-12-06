@@ -13,7 +13,8 @@ final class DependencyContainer {
     let householdRoleRepository: any HouseholdRoleRepositoryProtocol
     let choreSuggestionRepository: any ChoreSuggestionRepositoryProtocol
     let choreRepository: any ChoreRepositoryProtocol
-    let realtime: RealtimeCoordinator
+    let serverEvents: ServerEventCoordinator
+    let avatarImages: AvatarImageCache
     let apiClient: APIClient
     let householdRepository: any HouseholdRepositoryProtocol
     let householdInvitationRepository: any HouseholdInvitationRepositoryProtocol
@@ -40,7 +41,8 @@ final class DependencyContainer {
         self.choreRepository = choreRepository ?? ChoreRepository(apiClient: resolvedAPIClient)
         self.householdRoleRepository = householdRoleRepository ?? HouseholdRoleRepository(apiClient: resolvedAPIClient)
         self.tokenStore = resolvedTokenStore
-        self.realtime = RealtimeCoordinator(client: resolvedAPIClient)
+        self.serverEvents = ServerEventCoordinator(client: resolvedAPIClient)
+        self.avatarImages = AvatarImageCache(client: resolvedAPIClient)
         self.apiClient = resolvedAPIClient
 
         self.authService = authService

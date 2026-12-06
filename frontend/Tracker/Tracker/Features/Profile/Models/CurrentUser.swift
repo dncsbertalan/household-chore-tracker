@@ -10,6 +10,7 @@ import Foundation
 nonisolated struct CurrentUser: Decodable, Identifiable, Sendable {
     let id: UUID
     let email: String
+    var profileImageUrl: URL? = nil
     let firstName: String
     let lastName: String
 }

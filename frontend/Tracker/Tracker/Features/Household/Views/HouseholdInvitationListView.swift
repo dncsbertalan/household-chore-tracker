@@ -44,7 +44,7 @@ struct HouseholdInvitationListView: View {
                 ProgressView()
             }
         }
-        .task(id: container.realtime.invitationRevision) {
+        .task(id: container.serverEvents.invitationRevision) {
             await viewModel.load()
         }
         .refreshable {

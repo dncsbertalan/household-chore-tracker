@@ -13,6 +13,7 @@ nonisolated struct HouseholdMemberResponse: Decodable, Identifiable, Sendable, E
     let householdId: UUID
     let userId: UUID
     let email: String
+    var profileImageUrl: URL? = nil
     let firstName: String
     let lastName: String
     let nickname: String?

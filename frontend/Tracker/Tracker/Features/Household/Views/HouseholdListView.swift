@@ -63,7 +63,7 @@ struct HouseholdListView: View {
         .task {
             await viewModel.loadSummaries()
         }
-        .task(id: container.realtime.invitationRevision) {
+        .task(id: container.serverEvents.invitationRevision) {
             await viewModel.loadInvitations()
         }
         .onChange(of: router.sheet) { oldValue, newValue in

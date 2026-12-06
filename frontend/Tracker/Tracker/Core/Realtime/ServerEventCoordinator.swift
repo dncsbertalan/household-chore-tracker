@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class RealtimeCoordinator {
+final class ServerEventCoordinator {
     let notifications = InAppNotifications()
     private(set) var invitationRevision = 0
     private let monitor = NWPathMonitor()

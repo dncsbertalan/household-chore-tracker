@@ -75,13 +75,24 @@ final class APIClient: Sendable {
         _ = try await execute(endpoint: endpoint, method: method, body: body, queryItems: queryItems, headers: headers)
     }
 
+    func uploadProfileImage(_ jpeg: Data) async throws -> CurrentUser {
+        let boundary = UUID().uuidString
+        var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"image\"; filename=\"profile.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".utf8)
+        body.append(jpeg)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        let data = try await execute(endpoint: "api/v1/users/me/profile-image", method: .put,
+                                     headers: ["Content-Type": "multipart/form-data; boundary=\(boundary)"], rawBody: body)
+        return try decoder.decode(CurrentUser.self, from: data)
+    }
+
     // MARK: - Core request execution
     func execute(
         endpoint: String,
         method: HTTPMethod = .get,
         body: (any Encodable)? = nil,
         queryItems: [URLQueryItem]? = nil,
-        headers: [String: String]? = nil
+        headers: [String: String]? = nil,
+        rawBody: Data? = nil
     ) async throws -> Data {
         var url = baseURL.appendingPathComponent(endpoint)
 
@@ -110,6 +121,7 @@ final class APIClient: Sendable {
         // Merge custom headers
         headers?.forEach { urlRequest.setValue($1, forHTTPHeaderField: $0) }
 
+        urlRequest.httpBody = rawBody
         // Encode body
         if let body {
             urlRequest.httpBody = try encoder.encode(body)

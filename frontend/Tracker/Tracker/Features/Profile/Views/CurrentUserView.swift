@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import PhotosUI
 
 struct CurrentUserView: View {
     @Environment(AppState.self) private var appState
+    @State private var selection: PhotosPickerItem?
     @State private var viewModel: CurrentUserViewModel
     
     init(viewModel: CurrentUserViewModel) {
@@ -91,8 +93,22 @@ struct CurrentUserView: View {
         let displayName = PersonNameComponentsFormatter.localizedString(from: name, style: .medium)
         
         return VStack(spacing: 16) {
-            AvatarView(firstName: user.firstName, lastName: user.lastName, size: 104)
+            AvatarView(firstName: user.firstName, lastName: user.lastName, imageURL: user.profileImageUrl, userID: user.id, size: 104)
             
+            PhotosPicker(selection: $selection, matching: .images) {
+                Label("profile.changePicture", systemImage: "photo")
+            }
+            .disabled(viewModel.isUploading)
+            .task(id: selection) {
+                guard let selection else { return }
+                await viewModel.changePicture(selection)
+                if !Task.isCancelled { self.selection = nil }
+            }
+            if viewModel.isUploading { ProgressView() }
+            if let error = viewModel.errorMessage {
+                Text(error).font(.footnote).foregroundStyle(.red)
+            }
+
             VStack {
                 Text(displayName)
                     .font(.title.bold())

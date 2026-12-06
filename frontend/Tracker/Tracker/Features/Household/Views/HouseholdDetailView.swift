@@ -30,7 +30,7 @@ struct HouseholdDetailView: View {
                                 router.navigate(to: .householdMemberDetails(member, isCurrentUser: member.userId == household.me.userId))
                             } label: {
                                 HStack(spacing: Theme.Spacing.md) {
-                                    AvatarView(firstName: member.firstName, lastName: member.lastName, size: 44)
+                                    AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl, userID: member.userId, size: 44)
                                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                                         HouseholdMemberNameView(member: member, isCurrentUser: member.userId == household.me.userId)
                                         Text(member.householdRole.name)
