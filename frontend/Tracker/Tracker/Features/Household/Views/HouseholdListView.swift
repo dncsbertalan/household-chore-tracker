@@ -52,8 +52,9 @@ struct HouseholdListView: View {
             }
             
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    router.present(.createHousehold)
+                Menu {
+                    Button("Create manually", systemImage: "square.and.pencil") { router.present(.createHousehold) }
+                    Button("Create with help", systemImage: "sparkles") { router.present(.assistedHousehold) }
                 } label: {
                     Label("household.create", systemImage: "plus")
                 }
@@ -67,7 +68,7 @@ struct HouseholdListView: View {
             await viewModel.loadInvitations()
         }
         .onChange(of: router.sheet) { oldValue, newValue in
-            if oldValue == .createHousehold && newValue == nil {
+            if (oldValue == .createHousehold || oldValue == .assistedHousehold) && newValue == nil {
                 Task { await viewModel.load() }
             }
         }

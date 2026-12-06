@@ -18,6 +18,7 @@ enum HouseholdRoute: Hashable {
 
 enum HouseholdSheet: Identifiable, Equatable {
     case createHousehold
+    case assistedHousehold
     case createChore(household: HouseholdResponse)
     case assistedChore(household: HouseholdResponse)
     case createHouseholdInvitation(household: HouseholdResponse)
@@ -28,6 +29,8 @@ enum HouseholdSheet: Identifiable, Equatable {
         case .assistedChore(let household): return "assistedChore-\(household.id)"
         case .createHousehold:
             return "createHousehold"
+        case .assistedHousehold:
+            return "assistedHousehold"
 
         case .createHouseholdInvitation(let household):
             return "createHouseholdInvitation-\(household.id)"
