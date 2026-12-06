@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct CreateHouseholdRoleRequest: Codable, Sendable {
+nonisolated struct CreateHouseholdRoleRequest: Codable, Equatable, Sendable {
     let householdRoleId: UUID
     let name: String
     let permissions: Set<HouseholdPermission>

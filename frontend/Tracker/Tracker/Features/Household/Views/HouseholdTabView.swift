@@ -63,6 +63,12 @@ struct HouseholdTabView: View {
                                     choreRepository: container.choreRepository)
             case .createHousehold:
                 CreateHouseholdView(viewModel: CreateHouseholdViewModel(householdRepository: container.householdRepository))
+            case .assistedHousehold:
+                HouseholdAssistanceView(suggestionRepository: container.householdSuggestionRepository,
+                                        householdRepository: container.householdRepository,
+                                        choreRepository: container.choreRepository) { householdId in
+                    router.navigate(to: .householdDetail(householdId))
+                }
             case .createHouseholdInvitation(let household):
                 CreateHouseholdInvitationView(viewModel: CreateHouseholdInvitationViewModel(
                     household: household, repository: container.householdInvitationRepository
