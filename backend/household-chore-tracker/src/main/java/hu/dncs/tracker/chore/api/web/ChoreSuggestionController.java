@@ -15,10 +15,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class ChoreSuggestionController {
     private final SuggestChoreUseCase suggest;
-    record Request(@NotBlank @Size(max = 2000) String description, @NotBlank @Size(max = 100) String timeZoneIdentifier) {}
+    /** A photo as base64. Idempotent bodies are capped at 1 MiB, so clients send a downscaled JPEG. */
+    record Photo(@NotBlank @Pattern(regexp = "image/(jpeg|png)") String mimeType, @NotBlank @Size(max = 900_000) String data) {}
+    record Request(@Size(max = 2000) String description, @NotBlank @Size(max = 100) String timeZoneIdentifier, @Valid Photo photo) {}
     @PostMapping
     @Idempotent("chore.suggest")
     ChoreSuggestion suggest(@PathVariable UUID householdId, @CurrentUserId UUID userId, @Valid @RequestBody Request request) {
-        return suggest.execute(householdId, userId, request.description(), request.timeZoneIdentifier());
+        return suggest.execute(householdId, userId, request.description(), request.timeZoneIdentifier(),
+                request.photo() == null ? null : request.photo().data());
     }
 }
