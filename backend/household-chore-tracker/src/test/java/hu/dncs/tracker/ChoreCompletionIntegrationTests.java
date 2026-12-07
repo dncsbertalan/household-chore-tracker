@@ -286,11 +286,48 @@ class ChoreCompletionIntegrationTests {
         act(f, f.reviewer1, path, detail(f, f.reviewer1));
         verify(publisher, never()).send(any(), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
         act(f, f.reviewer2, path, detail(f, f.reviewer2));
-        for (var member : List.of(f.user, f.reviewer1)) {
-            verify(publisher).send(eq(member), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
-        }
+        verify(publisher).send(eq(f.reviewer1), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
+        verify(publisher).send(eq(f.user), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETION_APPROVED
+                && "Reviewer Two".equals(view(e).actorName())));
+        verify(publisher, never()).send(eq(f.user), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
         verify(publisher, never()).send(eq(f.reviewer2), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETED));
     }
+
+    @Test void approvalRequestNamesTheSubmitterAndRejectionNotifiesOnlyTheSubmitter() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 1);
+        var pending = complete(f, active(f));
+        verify(publisher).send(eq(f.reviewer1), argThat(e -> e.type() == ServerEvent.Type.CHORE_APPROVAL_REQUESTED
+                && "Complete User".equals(view(e).actorName()) && f.household.equals(view(e).householdId())));
+        act(f, f.reviewer1, "completions/" + pending.completions().getFirst().choreCompletionId() + "/reject", detail(f, f.reviewer1));
+        verify(publisher).send(eq(f.user), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETION_REJECTED
+                && "Reviewer One".equals(view(e).actorName()) && "Chore".equals(view(e).choreTitle())));
+        verify(publisher, never()).send(eq(f.reviewer2), argThat(e -> e.type() == ServerEvent.Type.CHORE_COMPLETION_REJECTED));
+    }
+
+    @Test void newlyAssignedMembersAreNotifiedButTheEditorAndExistingAssigneesAreNot() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 0);
+        verify(publisher, never()).send(any(), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED));
+        var role = roles.findAllByHouseholdIdOrderByCreatedAtAscHouseholdRoleIdAsc(f.household).stream()
+                .filter(r -> r.getHouseholdRoleId().equals(f.role)).findFirst().orElseThrow();
+        role.getPermissions().add(permissions.findByName(CHORE_ASSIGN_MEMBER).orElseThrow());
+        roles.saveAndFlush(role);
+        var reviewerMember = members.findByHousehold_HouseholdIdAndUserId(f.household, f.reviewer1).orElseThrow().getHouseholdMemberId();
+        var current = detail(f, f.user);
+        var edit = new UpdateChoreRequest(current.version(), null, current.occurrence().choreOccurrenceId(),
+                current.occurrence().version(), current.title(), current.description(), ChoreCreationPattern.ONCE, null, 1,
+                null, current.occurrence().scheduledAt(), current.occurrence().dueAt(), "Europe/Budapest",
+                List.of(f.member, reviewerMember), 0);
+        mvc.perform(put(path(f)).with(jwt().jwt(j -> j.subject(f.user.toString())))
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(APPLICATION_JSON).content(mapper.writeValueAsString(edit)))
+                .andExpect(status().isOk());
+        verify(publisher).send(eq(f.reviewer1), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED
+                && "Complete User".equals(view(e).actorName()) && f.id.equals(view(e).choreId())));
+        verify(publisher, never()).send(eq(f.user), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED));
+        verify(publisher, never()).send(eq(f.reviewer2), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED));
+    }
+
+    private ActivityView view(ServerEvent<?> event) { return mapper.convertValue(event.payload(), ActivityView.class); }
+    record ActivityView(UUID householdId, UUID choreId, String choreTitle, String actorName) {}
 
     private ChoreResponse active(Fixture f) throws Exception {
         var response = detail(f, f.user);

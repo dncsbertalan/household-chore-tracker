@@ -8,8 +8,28 @@ final class InAppNotifications {
         let title: LocalizedStringKey
         let message: LocalizedStringKey
         var symbol = "bell.fill"
-        var action: (() -> Void)?
+        var tint = Theme.Colors.accent
+        /// Runs when the banner body is tapped, usually to open the related screen.
+        var open: (() -> Void)?
+        var actions: [Action] = []
     }
+
+    /// A button on the banner. With a `success` text it does the work in place and confirms it;
+    /// without one it is a shortcut (such as opening a screen) and the banner leaves right away.
+    struct Action: Identifiable {
+        var id = UUID()
+        let title: LocalizedStringKey
+        var symbol: String?
+        var isPrimary = false
+        var success: LocalizedStringKey?
+        let perform: @MainActor () async throws -> Void
+    }
+
+    /// Thrown by an action whose subject was already handled elsewhere.
+    struct Unavailable: Error {}
+
+    static let plainDuration: Duration = .seconds(5)
+    static let actionableDuration: Duration = .seconds(10)
 
     private(set) var current: Banner?
     private var seen = Set<UUID>()
@@ -23,12 +43,23 @@ final class InAppNotifications {
     }
 
     func advance() {
-        timer?.cancel()
         current = queue.isEmpty ? nil : queue.removeFirst()
-        guard current != nil else { return }
+        guard let current else {
+            timer?.cancel()
+            return
+        }
+        dismiss(after: current.actions.isEmpty ? Self.plainDuration : Self.actionableDuration)
+    }
+
+    /// Keeps the current banner on screen until `dismiss(after:)` or `advance()` is called.
+    func hold() { timer?.cancel() }
+
+    func dismiss(after delay: Duration) {
+        timer?.cancel()
+        let id = current?.id
         timer = Task {
-            do { try await Task.sleep(for: .seconds(5)) } catch { return }
-            advance()
+            do { try await Task.sleep(for: delay) } catch { return }
+            if current?.id == id { advance() }
         }
     }
 

@@ -14,6 +14,8 @@ final class AppState {
     var selectedTab: Tab = .household
     enum NotificationDestination: Hashable {
         case invitations
+        case households
+        case household(UUID)
         case chore(id: UUID, approval: UUID?)
     }
     var notificationDestination: NotificationDestination?
@@ -31,7 +33,7 @@ final class AppState {
     func open(_ destination: NotificationDestination) {
         notificationDestination = destination
         switch destination {
-        case .invitations: selectedTab = .household
+        case .invitations, .households, .household: selectedTab = .household
         case .chore: selectedTab = .chores
         }
     }

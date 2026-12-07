@@ -61,7 +61,7 @@ struct HouseholdListView: View {
                 .accessibilityIdentifier("addHousehold")
             }
         }
-        .task {
+        .task(id: container.serverEvents.householdRevision) {
             await viewModel.loadSummaries()
         }
         .task(id: container.serverEvents.invitationRevision) {

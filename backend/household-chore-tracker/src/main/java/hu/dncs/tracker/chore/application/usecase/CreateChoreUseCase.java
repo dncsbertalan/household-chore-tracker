@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreActivity;
 import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.application.ChoreInputValidator;
 
@@ -13,6 +14,7 @@ import hu.dncs.tracker.chore.infrastructure.persistence.ChoreRepository;
 import hu.dncs.tracker.chore.infrastructure.persistence.ChoreScheduleRepository;
 import hu.dncs.tracker.household.application.HouseholdAuthorizationService;
 import hu.dncs.tracker.chore.application.ChoreWriteLock;
+import hu.dncs.tracker.household.domain.model.HouseholdMember;
 import hu.dncs.tracker.household.domain.model.HouseholdPermission;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -69,6 +71,9 @@ public class CreateChoreUseCase {
                         command.scheduledAt(), command.dueAt(), actorMemberId));
             }
             events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), authenticatedUserId));
+            events.publishEvent(new ChoreActivity(ChoreActivity.Kind.ASSIGNED, chore.getHouseholdId(), chore.getChoreId(), null,
+                    chore.getTitle(), authenticatedUserId, householdMemberRepository.findAllById(command.assignedMemberIds()).stream()
+                    .map(HouseholdMember::getUserId).toList()));
             return new CreatedChore(chore, schedule, occurrence);
         } catch (DataIntegrityViolationException exception) {
             for (Throwable cause = exception; cause != null; cause = cause.getCause()) {

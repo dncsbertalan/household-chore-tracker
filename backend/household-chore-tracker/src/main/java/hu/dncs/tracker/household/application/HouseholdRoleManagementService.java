@@ -9,7 +9,9 @@ import java.time.Clock;
 import hu.dncs.tracker.household.application.usecase.GetHouseholdsUseCase;
 import hu.dncs.tracker.household.domain.model.*;
 import hu.dncs.tracker.household.infrastructure.persistence.*;
+import hu.dncs.tracker.household.api.event.HouseholdActivity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,7 @@ public class HouseholdRoleManagementService {
     private final GetHouseholdsUseCase getHouseholds;
     private final ChoreMemberRemovalService choreMemberRemoval;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public HouseholdRoleManagement get(UUID householdId, UUID userId) {
         var actor = member(householdId, userId);
@@ -91,15 +94,20 @@ public class HouseholdRoleManagementService {
         requireVersion(target.getVersion(), memberVersion);
         requireVersion(role.getVersion(), roleVersion);
         boolean hadManager = hasManager(householdId);
+        boolean changed = !target.getHouseholdRole().getHouseholdRoleId().equals(roleId);
         target.assignRole(role);
         if (hadManager) requireManager(householdId);
         members.flush();
+        if (changed) {
+            events.publishEvent(new HouseholdActivity(HouseholdActivity.Kind.ROLE_CHANGED, householdId, target.getHousehold().getName(),
+                    userId, target.getUserId(), null, role.getName(), List.of(target.getUserId())));
+        }
         return result(householdId, userId);
     }
 
     @Transactional
     public HouseholdMemberRemoval removeMember(UUID householdId, UUID memberId, Long version, UUID userId) {
-        lock(householdId);
+        var household = lock(householdId);
         authorization.requirePermission(householdId, userId, HOUSEHOLD_MEMBER_REMOVE);
         var actor = member(householdId, userId);
         var target = members.findAllByHousehold_HouseholdId(householdId).stream()
@@ -111,6 +119,12 @@ public class HouseholdRoleManagementService {
         requireManager(householdId);
         choreMemberRemoval.removeAssignments(householdId, memberId, actor.getHouseholdMemberId());
         members.flush();
+        boolean left = target.getUserId().equals(userId);
+        // Everyone hears that a member left; a removed member also hears it directly.
+        var recipients = new ArrayList<>(members.otherActiveUserIds(householdId, userId));
+        if (!left) recipients.add(target.getUserId());
+        events.publishEvent(new HouseholdActivity(left ? HouseholdActivity.Kind.MEMBER_LEFT : HouseholdActivity.Kind.MEMBER_REMOVED,
+                householdId, household.getName(), userId, target.getUserId(), null, null, recipients));
         return new HouseholdMemberRemoval(householdId, memberId,
                 target.getUserId().equals(userId) ? null : result(householdId, userId));
     }
@@ -120,8 +134,8 @@ public class HouseholdRoleManagementService {
         var catalog = actions.canView() ? permissions.findAll().stream().sorted(Comparator.comparing(Permission::getName)).toList() : List.<Permission>of();
         return new HouseholdRoleManagement(getHouseholds.one(householdId, userId), catalog, actions);
     }
-    private void lock(UUID id) {
-        if (households.findForUpdate(id).isEmpty()) throw error(NOT_FOUND, "Household not found.");
+    private Household lock(UUID id) {
+        return households.findForUpdate(id).orElseThrow(() -> error(NOT_FOUND, "Household not found."));
     }
     private HouseholdMember member(UUID householdId, UUID userId) {
         return members.findByHousehold_HouseholdIdAndUserId(householdId, userId)

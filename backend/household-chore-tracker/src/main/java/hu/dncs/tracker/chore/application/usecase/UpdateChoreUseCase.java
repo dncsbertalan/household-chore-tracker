@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreActivity;
 import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.application.ChoreInputValidator;
 import hu.dncs.tracker.chore.application.command.UpdateChoreCommand;
@@ -69,6 +70,8 @@ public class UpdateChoreUseCase {
                 command.dueAt(), command.timeZoneIdentifier(), command.assignedMemberIds(), command.requiredApprovalCount(), hasOccurrence);
         var assignedIds = new HashSet<>(command.assignedMemberIds());
         boolean assignmentsChanged = !chore.getAssignedMemberIds().equals(assignedIds);
+        var newlyAssigned = new HashSet<>(assignedIds);
+        newlyAssigned.removeAll(chore.getAssignedMemberIds());
         if (assignmentsChanged) {
             authorization.requirePermission(chore.getHouseholdId(), userId, CHORE_ASSIGN_MEMBER);
         }
@@ -106,6 +109,10 @@ public class UpdateChoreUseCase {
         chore.getAssignedMemberIds().size();
         history.forEach(o -> o.getAssignedMemberIds().size());
         events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
+        if (!newlyAssigned.isEmpty()) {
+            events.publishEvent(new ChoreActivity(ChoreActivity.Kind.ASSIGNED, chore.getHouseholdId(), chore.getChoreId(), null,
+                    title, userId, members.findAllById(newlyAssigned).stream().map(m -> m.getUserId()).toList()));
+        }
         return getChore.execute(id, userId);
     }
 }

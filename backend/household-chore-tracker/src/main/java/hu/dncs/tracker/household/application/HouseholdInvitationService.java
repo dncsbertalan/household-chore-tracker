@@ -13,6 +13,7 @@ import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRepository;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRoleRepository;
 import hu.dncs.tracker.identity.api.UserDirectory;
 import hu.dncs.tracker.identity.api.UserInfo;
+import hu.dncs.tracker.household.api.event.HouseholdActivity;
 import hu.dncs.tracker.household.api.event.InvitationCreated;
 import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
@@ -132,6 +133,10 @@ public class HouseholdInvitationService {
         householdMemberRepository.saveAndFlush(membership);
         invitation.respond(ACCEPTED, now);
         householdInvitationRepository.flush();
+        var inviter = invitation.getInvitedByUserId();
+        publish(HouseholdActivity.Kind.INVITATION_ACCEPTED, invitation, callerId, List.of(inviter));
+        publish(HouseholdActivity.Kind.MEMBER_JOINED, invitation, callerId,
+                householdMemberRepository.otherActiveUserIds(household.getHouseholdId(), inviter));
     }
 
     @Transactional
@@ -143,6 +148,7 @@ public class HouseholdInvitationService {
         invitation.respond(DECLINED, now);
 
         householdInvitationRepository.flush();
+        publish(HouseholdActivity.Kind.INVITATION_DECLINED, invitation, callerId, List.of(invitation.getInvitedByUserId()));
     }
 
     @Transactional
@@ -160,6 +166,16 @@ public class HouseholdInvitationService {
         invitation.respond(REVOKED, now);
 
         householdInvitationRepository.flush();
+        userDirectory.findUserIdByEmail(invitation.getEmail()).ifPresent(recipient ->
+                publish(HouseholdActivity.Kind.INVITATION_REVOKED, invitation, callerId, List.of(recipient)));
+    }
+
+    /** The invitee is the subject of every invitation activity; the caller is its actor. */
+    private void publish(HouseholdActivity.Kind kind, HouseholdInvitation invitation, UUID callerId, List<UUID> recipients) {
+        var household = invitation.getHousehold();
+        var invitee = userDirectory.findUserIdByEmail(invitation.getEmail()).orElse(null);
+        events.publishEvent(new HouseholdActivity(kind, household.getHouseholdId(), household.getName(), callerId,
+                invitee, invitation.getHouseholdInvitationId(), null, recipients));
     }
 
     private HouseholdInvitation lockRecipientInvitation(UUID invitationId, UUID callerId) {

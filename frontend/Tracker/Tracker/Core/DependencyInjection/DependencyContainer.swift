@@ -47,7 +47,6 @@ final class DependencyContainer {
         self.tokenStore = resolvedTokenStore
         let socket = WebSocketService(baseURL: resolvedAPIClient.baseURL, session: resolvedAPIClient.session,
                                       tokenRefresher: resolvedAPIClient.tokenRefresher)
-        self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications)
         self.avatarImages = AvatarImageCache(client: resolvedAPIClient)
         self.apiClient = resolvedAPIClient
 
@@ -65,6 +64,8 @@ final class DependencyContainer {
 
         self.currentUserRepository = currentUserRepository
             ?? CurrentUserRepository(apiClient: resolvedAPIClient)
+        self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications,
+                                                   chores: self.choreRepository, invitations: self.householdInvitationRepository)
     }
 
     // MARK: - Mock

@@ -1,5 +1,6 @@
 package hu.dncs.tracker.chore.application.usecase;
 
+import hu.dncs.tracker.chore.api.event.ChoreActivity;
 import hu.dncs.tracker.chore.api.event.ChoreChanged;
 import hu.dncs.tracker.chore.api.event.ChoreCompletionChanged;
 import hu.dncs.tracker.chore.application.ChoreActionPolicy;
@@ -97,11 +98,13 @@ public class ChoreCompletionUseCase {
         if (decision == ChoreApprovalDecision.REJECTED) {
             submission.resolve(ChoreCompletionStatus.REJECTED, now);
             current.resolveCompletion(false, actor.getHouseholdMemberId());
+            publishReview(ChoreActivity.Kind.COMPLETION_REJECTED, chore, current, submission, userId);
         } else if (positive >= submission.getRequiredApprovalCount()) {
             submission.resolve(ChoreCompletionStatus.APPROVED, now);
             current.resolveCompletion(true, actor.getHouseholdMemberId());
             createSuccessor(chore, current, now, actor);
             publishCompletion(chore, current, submission, userId);
+            publishReview(ChoreActivity.Kind.COMPLETION_APPROVED, chore, current, submission, userId);
         }
         if (submission.getStatus() != ChoreCompletionStatus.APPROVED) {
             events.publishEvent(new ChoreChanged(chore.getHouseholdId(), chore.getChoreId(), userId));
@@ -113,13 +116,24 @@ public class ChoreCompletionUseCase {
 
     private void publishCompletion(Chore chore, ChoreOccurrence occurrence, ChoreCompletion completion, UUID actorId) {
         boolean needsApproval = completion.getStatus() == ChoreCompletionStatus.AWAITING_APPROVAL;
+        var submitter = submitterUserId(completion);
+        // The submitter hears about a final approval through its own review notification.
         var recipients = members.findAllByHousehold_HouseholdId(chore.getHouseholdId()).stream()
                 .filter(member -> needsApproval
                         ? policy.canApproveNewSubmission(chore, occurrence, completion, member)
-                        : !member.getUserId().equals(actorId))
+                        : !member.getUserId().equals(actorId) && !member.getUserId().equals(submitter))
                 .map(HouseholdMember::getUserId).toList();
-        events.publishEvent(new ChoreCompletionChanged(chore.getChoreId(), completion.getChoreCompletionId(),
-                occurrence.getTitle(), needsApproval, recipients));
+        events.publishEvent(new ChoreCompletionChanged(chore.getHouseholdId(), chore.getChoreId(), completion.getChoreCompletionId(),
+                occurrence.getTitle(), needsApproval, submitter, recipients));
+    }
+
+    private void publishReview(ChoreActivity.Kind kind, Chore chore, ChoreOccurrence occurrence, ChoreCompletion completion, UUID actorId) {
+        events.publishEvent(new ChoreActivity(kind, chore.getHouseholdId(), chore.getChoreId(), completion.getChoreCompletionId(),
+                occurrence.getTitle(), actorId, List.of(submitterUserId(completion))));
+    }
+
+    private UUID submitterUserId(ChoreCompletion completion) {
+        return members.findById(completion.getCompletedByHouseholdMemberId()).orElseThrow().getUserId();
     }
 
     private void createSuccessor(Chore chore, ChoreOccurrence completed, Instant now, HouseholdMember actor) {

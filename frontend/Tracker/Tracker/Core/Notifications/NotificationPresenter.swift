@@ -1,39 +1,22 @@
 import SwiftUI
 import UIKit
 
-private struct NotificationBanner: View {
-    let banner: InAppNotifications.Banner
-    let dismiss: () -> Void
+private struct NotificationOverlay: View {
+    let manager: InAppNotifications
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            Button {
-                banner.action?()
-                dismiss()
-            } label: {
-                HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: banner.symbol).foregroundStyle(.tint)
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                        Text(banner.title).font(.headline)
-                        Text(banner.message).font(.subheadline)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
+        VStack {
+            if let banner = manager.current {
+                NotificationBanner(banner: banner, hold: manager.hold, dismiss: manager.dismiss(after:))
+                    .id(banner.id)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
-            .disabled(banner.action == nil)
-            Button { dismiss() } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .accessibilityLabel("Dismiss notification")
         }
-        .buttonStyle(.plain)
-        .padding(Theme.Spacing.md)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.CornerRadius.lg))
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.vertical, Theme.Spacing.sm)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.8),
+                   value: manager.current?.id)
     }
 }
 
@@ -42,7 +25,6 @@ private struct NotificationBanner: View {
 struct NotificationPresenter: UIViewRepresentable {
     let manager: InAppNotifications
     @Environment(\.locale) private var locale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     final class OverlayWindow: UIWindow {
         weak var bannerView: UIView?
@@ -56,14 +38,12 @@ struct NotificationPresenter: UIViewRepresentable {
     final class Anchor: UIView {
         var overlay: OverlayWindow?
         var host: UIHostingController<AnyView>?
-        var displayed: UUID?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let scene = window?.windowScene else {
                 overlay = nil
                 host = nil
-                displayed = nil
                 return
             }
             guard overlay == nil else { return }
@@ -94,22 +74,17 @@ struct NotificationPresenter: UIViewRepresentable {
     func makeUIView(context: Context) -> Anchor { Anchor() }
 
     func updateUIView(_ anchor: Anchor, context: Context) {
-        let id = manager.current?.id
+        // Read before the guard so SwiftUI tracks it even when the window is not attached yet.
+        let visible = manager.current != nil
         guard let host = anchor.host, let window = anchor.overlay else { return }
-        if let banner = manager.current {
-            host.rootView = AnyView(NotificationBanner(banner: banner, dismiss: manager.advance).environment(\.locale, locale))
+        host.rootView = AnyView(NotificationOverlay(manager: manager).environment(\.locale, locale))
+        if visible {
             window.isHidden = false
-            if anchor.displayed != banner.id {
-                host.view.alpha = 0
-                UIView.animate(withDuration: reduceMotion ? 0 : 0.2) { host.view.alpha = 1 }
-            }
-        } else if anchor.displayed != nil {
-            UIView.animate(withDuration: reduceMotion ? 0 : 0.2) {
-                host.view.alpha = 0
-            } completion: { _ in
+        } else {
+            // Let the exit transition finish before the window stops drawing.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if manager.current == nil { window.isHidden = true }
             }
         }
-        anchor.displayed = id
     }
 }

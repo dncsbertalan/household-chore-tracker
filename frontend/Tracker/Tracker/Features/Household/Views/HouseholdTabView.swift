@@ -26,9 +26,13 @@ struct HouseholdTabView: View {
             sheetDestination(for: sheet)
         }
         .onChange(of: appState.notificationDestination, initial: true) {
-            guard appState.notificationDestination == .invitations else { return }
+            switch appState.notificationDestination {
+            case .invitations: router.setRoot(.invitations)
+            case .household(let id): router.setRoot(.householdDetail(id))
+            case .households: router.popToRoot()
+            case .chore, nil: return
+            }
             router.dismissSheet()
-            router.setRoot(.invitations)
             appState.notificationDestination = nil
         }
         .environment(router)

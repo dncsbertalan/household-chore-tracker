@@ -5,7 +5,10 @@ import hu.dncs.tracker.household.application.exception.HouseholdDeletionExceptio
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRepository;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdDeletionRepository;
 import hu.dncs.tracker.idempotency.application.HouseholdReceiptRedaction;
+import hu.dncs.tracker.household.api.event.HouseholdActivity;
+import hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
@@ -20,6 +23,8 @@ public class DeleteHouseholdUseCase {
     private final HouseholdAuthorizationService authorization;
     private final HouseholdDeletionRepository deletion;
     private final HouseholdReceiptRedaction receipts;
+    private final HouseholdMemberRepository members;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void execute(UUID householdId, Long version, boolean confirmed, UUID userId) {
@@ -30,7 +35,10 @@ public class DeleteHouseholdUseCase {
         if (version == null || !Objects.equals(household.getVersion(), version)) {
             throw new HouseholdDeletionException(STALE, "The household has changed. Reload it and confirm deletion again.");
         }
+        var recipients = members.otherActiveUserIds(householdId, userId);
         receipts.redact(householdId);
         deletion.deleteData(householdId);
+        events.publishEvent(new HouseholdActivity(HouseholdActivity.Kind.DELETED, householdId, household.getName(),
+                userId, null, null, null, recipients));
     }
 }

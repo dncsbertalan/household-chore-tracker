@@ -111,7 +111,7 @@ struct HouseholdDetailView: View {
             Text(viewModel.actionErrorMessage ?? "")
         }
         .task(id: container.serverEvents.choreRevision) { await viewModel.loadChores() }
-        .task { await viewModel.load() }
+        .task(id: container.serverEvents.householdRevision) { await viewModel.load() }
         .refreshable { await viewModel.load() }
         .alert("Unable to load household", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
