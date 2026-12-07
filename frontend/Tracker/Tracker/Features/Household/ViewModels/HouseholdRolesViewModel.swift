@@ -74,6 +74,32 @@ final class HouseholdRolesViewModel {
     
     var canCreate: Bool { response?.actions.canCreate == true }
 
+    /// Members currently holding the role. The server refuses to delete a role while anyone has it.
+    func holders(of role: HouseholdRoleResponse) -> [HouseholdMemberResponse] {
+        response?.household.members.filter { $0.householdRole.id == role.id } ?? []
+    }
+
+    func canDelete(_ role: HouseholdRoleResponse) -> Bool {
+        response?.actions.canDelete == true && !role.isSystemRole && roles.contains { $0.id == role.id }
+    }
+
+    func delete(_ role: HouseholdRoleResponse) async -> Bool {
+        guard canDelete(role), holders(of: role).isEmpty, !isSaving else { return false }
+        isSaving = true
+        errorMessage = nil
+        defer { isSaving = false }
+        let signature = "delete:\(role.id):\(role.version)"
+        let key = keys[signature] ?? UUID(); keys[signature] = key
+        do {
+            response = try await repository.delete(householdId: householdId, roleId: role.id, version: role.version, idempotencyKey: key)
+            keys[signature] = nil
+            return true
+        } catch APIError.conflict {
+            errorMessage = String(localized: "This role is still assigned to a member or used by a pending invitation. Change their role or revoke the invitation first.")
+            return false
+        } catch { errorMessage = error.localizedDescription; return false }
+    }
+
     func canCreate(name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return canCreate && !isLoading && !isSaving && !trimmed.isEmpty && trimmed.utf16.count <= 50

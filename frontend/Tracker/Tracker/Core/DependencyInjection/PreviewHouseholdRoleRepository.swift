@@ -33,4 +33,13 @@ actor PreviewHouseholdRoleRepository: HouseholdRoleRepositoryProtocol {
         saved = result
         return result
     }
+
+    func delete(householdId: UUID, roleId: UUID, version: Int64, idempotencyKey: UUID) async throws -> HouseholdRolesResponse {
+        let old = try await get(householdId: householdId).household
+        let result = HouseholdRolesResponse(household: HouseholdResponse(householdId: old.id, name: old.name,
+            description: old.description, members: old.members, roles: old.roles.filter { $0.id != roleId }, owner: old.owner,
+            me: old.me, createdAt: old.createdAt), actions: .init(canView: true, canUpdate: true, canCreate: true))
+        saved = result
+        return result
+    }
 }

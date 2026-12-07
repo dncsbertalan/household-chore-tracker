@@ -9,7 +9,9 @@ struct SelectableMemberRow: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack {
+            HStack(spacing: Theme.Spacing.md) {
+                AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl,
+                           userID: member.userId, size: Theme.AvatarSize.small)
                 HouseholdMemberNameView(member: member, isCurrentUser: isCurrentUser)
                 Spacer()
                 if isSelected {

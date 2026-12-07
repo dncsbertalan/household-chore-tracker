@@ -1,0 +1,255 @@
+import SwiftUI
+
+/// Household settings: edit details, remove members, manage sent invitations, leave or delete the household.
+/// Each action only shows when the user's role allows it.
+struct HouseholdSettingsView: View {
+    @State var viewModel: HouseholdSettingsViewModel
+    @Environment(HouseholdRouter.self) private var router
+    @Environment(AppState.self) private var appState
+    @Environment(\.container) private var container
+    @State private var name = ""
+    @State private var description = ""
+    @State private var confirming: Confirmation?
+
+    private enum Confirmation: Identifiable {
+        case remove(HouseholdMemberResponse), revoke(HouseholdInvitationResponse), leave, delete
+        var id: String {
+            switch self {
+            case .remove(let member): "remove-\(member.id)"
+            case .revoke(let invitation): "revoke-\(invitation.id)"
+            case .leave: "leave"
+            case .delete: "delete"
+            }
+        }
+    }
+
+    var body: some View {
+        List {
+            if let household = viewModel.household {
+                detailsSection
+                membersSection(household)
+                if viewModel.canSeeRoles {
+                    Section {
+                        NavigationLink(value: HouseholdRoute.householdRoles(household.id)) {
+                            Label("Household roles", systemImage: "person.2.badge.key")
+                        }
+                    } footer: {
+                        Text("Roles decide what each member can do. New roles can start from a preset.")
+                    }
+                }
+                if viewModel.canManageInvitations { invitationsSection(household) }
+                dangerSection
+            }
+        }
+        .listSectionSpacing(Theme.Spacing.xl)
+        .navigationTitle("Household settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .smoothScrollEdges()
+        .overlay {
+            if viewModel.household == nil && viewModel.isLoading { ProgressView() }
+        }
+        .toolbar {
+            if viewModel.canEdit {
+                ToolbarItem(placement: .confirmationAction) {
+                    if viewModel.isSaving { ProgressView() } else {
+                        Button("Save", systemImage: "checkmark") {
+                            Task {
+                                if await viewModel.save(name: name, description: description) {
+                                    container.serverEvents.householdsChanged()
+                                }
+                            }
+                        }
+                        .disabled(!viewModel.canSave(name: name, description: description) || !appState.isOnline)
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !appState.isOnline {
+                Label("Settings need an internet connection.", systemImage: "wifi.slash")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(Theme.Spacing.sm)
+                    .background(.regularMaterial, in: Capsule())
+            }
+        }
+        .task(id: container.serverEvents.householdRevision) { await viewModel.load() }
+        .task(id: container.serverEvents.invitationRevision) { await viewModel.load() }
+        .onChange(of: viewModel.household?.version, initial: true) {
+            name = viewModel.household?.name ?? ""
+            description = viewModel.household?.description ?? ""
+        }
+        .onChange(of: router.sheet) { old, new in
+            if case .createHouseholdInvitation = old, new == nil { Task { await viewModel.load() } }
+        }
+        .refreshable { await viewModel.load() }
+        .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { action in
+            confirmationButton(for: action)
+        } message: { action in
+            Text(confirmationMessage(for: action))
+        }
+        .alert("Unable to update the household", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
+            Button("common.ok", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+    }
+
+    // MARK: Sections
+
+    private var detailsSection: some View {
+        Section {
+            TextField("Name", text: $name)
+                .textInputAutocapitalization(.words)
+            TextField("Description", text: $description, axis: .vertical)
+                .lineLimit(2...5)
+        } header: {
+            Text("Details")
+        } footer: {
+            if !viewModel.canEdit { Text("Your role can't edit the household's details.") }
+        }
+        .disabled(!viewModel.canEdit || !appState.isOnline)
+    }
+
+    private func membersSection(_ household: HouseholdResponse) -> some View {
+        Section {
+            ForEach(household.members) { member in
+                HStack(spacing: Theme.Spacing.md) {
+                    AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl,
+                               userID: member.userId, size: Theme.AvatarSize.medium)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        HouseholdMemberNameView(member: member, isCurrentUser: viewModel.isMe(member))
+                        Text(member.householdRole.name).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if viewModel.busy.contains(member.id) { ProgressView() }
+                }
+                .swipeActions(edge: .trailing) {
+                    if viewModel.canRemoveMembers && !viewModel.isMe(member) && appState.isOnline {
+                        Button("Remove", systemImage: "person.badge.minus", role: .destructive) { confirming = .remove(member) }
+                    }
+                }
+            }
+        } header: {
+            Text("household.members")
+        } footer: {
+            if viewModel.canRemoveMembers { Text("Swipe left on a member to remove them from the household.") }
+        }
+    }
+
+    private func invitationsSection(_ household: HouseholdResponse) -> some View {
+        Section {
+            ForEach(viewModel.pendingInvitations) { invitation in
+                HStack(spacing: Theme.Spacing.md) {
+                    Image(systemName: "envelope")
+                        .foregroundStyle(.secondary)
+                        .frame(width: Theme.AvatarSize.medium)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                        Text(invitation.email ?? String(localized: "Invited person")).font(.headline)
+                        Group {
+                            if let role = invitation.householdRoleName {
+                                Text("\(role) · Expires \(invitation.expiresAt.formatted(date: .abbreviated, time: .omitted))")
+                            } else {
+                                Text("Expires \(invitation.expiresAt.formatted(date: .abbreviated, time: .shortened))")
+                            }
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if viewModel.busy.contains(invitation.id) { ProgressView() }
+                }
+                .swipeActions(edge: .trailing) {
+                    if appState.isOnline {
+                        Button("Revoke", systemImage: "xmark.circle", role: .destructive) { confirming = .revoke(invitation) }
+                    }
+                }
+            }
+            Button("household.invitation.inviteMember", systemImage: "person.badge.plus") {
+                router.present(.createHouseholdInvitation(household: household))
+            }
+            .disabled(!appState.isOnline)
+        } header: {
+            Text("Pending invitations")
+        } footer: {
+            Text(viewModel.pendingInvitations.isEmpty
+                 ? "Invitations you send show up here until they're answered."
+                 : "Swipe left on an invitation to revoke it.")
+        }
+    }
+
+    private var dangerSection: some View {
+        Section {
+            Button("Leave household", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { confirming = .leave }
+            if viewModel.canDelete {
+                Button("Delete household", systemImage: "trash", role: .destructive) { confirming = .delete }
+            }
+        } footer: {
+            Text("Deleting removes the household with all of its chores and history for every member.")
+        }
+        .disabled(viewModel.isSaving || !appState.isOnline)
+    }
+
+    // MARK: Confirmation
+
+    private var isConfirming: Binding<Bool> {
+        Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
+    }
+
+    private var confirmationTitle: LocalizedStringKey {
+        switch confirming {
+        case .remove: "Remove this member?"
+        case .revoke: "Revoke this invitation?"
+        case .leave: "Leave this household?"
+        case .delete: "Delete this household?"
+        case nil: ""
+        }
+    }
+
+    private func confirmationMessage(for action: Confirmation) -> LocalizedStringKey {
+        switch action {
+        case .remove: "They lose access right away and are unassigned from its chores. Their past completions are kept."
+        case .revoke: "The invitation can no longer be accepted."
+        case .leave: "You lose access to its chores. You can only come back with a new invitation."
+        case .delete: "This permanently deletes the household, its chores and their history for everyone. It can't be undone."
+        }
+    }
+
+    @ViewBuilder private func confirmationButton(for action: Confirmation) -> some View {
+        switch action {
+        case .remove(let member):
+            Button("Remove", role: .destructive) {
+                Task { if await viewModel.remove(member) { container.serverEvents.householdsChanged() } }
+            }
+        case .revoke(let invitation):
+            Button("Revoke", role: .destructive) { Task { await viewModel.revoke(invitation) } }
+        case .leave:
+            Button("Leave", role: .destructive) { Task { if await viewModel.leave() { finish() } } }
+        case .delete:
+            Button("Delete", role: .destructive) { Task { if await viewModel.delete() { finish() } } }
+        }
+    }
+
+    /// After leaving or deleting, the household's screens no longer apply.
+    private func finish() {
+        appState.selectedHouseholdId = appState.selectedHouseholdId == viewModel.householdId ? nil : appState.selectedHouseholdId
+        router.popToRoot()
+        container.serverEvents.householdsChanged()
+        container.serverEvents.choresChanged()
+    }
+}
+
+#Preview {
+    NavigationStack {
+        HouseholdSettingsView(viewModel: HouseholdSettingsViewModel(
+            householdId: PreviewHouseholdRepository.mockedData[0].id,
+            repository: PreviewHouseholdRepository(),
+            invitationRepository: PreviewHouseholdInvitationRepository()))
+    }
+    .environment(HouseholdRouter())
+    .environment(AppState())
+    .environment(\.container, DependencyContainer.mock())
+}

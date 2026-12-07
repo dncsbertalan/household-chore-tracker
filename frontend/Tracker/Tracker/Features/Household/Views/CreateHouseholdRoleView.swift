@@ -4,10 +4,15 @@ struct CreateHouseholdRoleView: View {
     @Bindable var viewModel: HouseholdRolesViewModel
     @State private var name = ""
     @State private var permissions: Set<HouseholdPermission> = []
+    @State private var preset: HouseholdRolePreset.ID?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        HouseholdRoleForm(name: $name, permissions: $permissions)
+        HouseholdRoleForm(name: $name, permissions: $permissions) {
+            presetSection
+        } trailing: {
+            EmptyView()
+        }
             .disabled(!viewModel.canCreate || viewModel.isSaving)
             .navigationTitle("Create role")
             .navigationBarTitleDisplayMode(.inline)
@@ -39,6 +44,46 @@ struct CreateHouseholdRoleView: View {
             )) {
                 Button("common.ok", role: .cancel) { viewModel.errorMessage = nil }
             } message: { Text(viewModel.errorMessage ?? "") }
+    }
+}
+
+extension CreateHouseholdRoleView {
+    /// Prefills the form from a preset. The name only changes while it is empty or still a preset's name.
+    private var presetSection: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Theme.Spacing.sm) {
+                    ForEach(HouseholdRolePreset.all) { item in
+                        Button { apply(item) } label: {
+                            Label(String(localized: item.name), systemImage: item.systemImage)
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(preset == item.id ? Theme.Colors.brand : .secondary)
+                    }
+                }
+                .padding(.vertical, Theme.Spacing.xxs)
+            }
+            .scrollClipDisabled()
+        } header: {
+            Text("Start from a preset")
+        } footer: {
+            if let item = HouseholdRolePreset.all.first(where: { $0.id == preset }) {
+                Text(item.summary)
+            } else {
+                Text("Pick a preset to fill in typical permissions, then adjust them.")
+            }
+        }
+    }
+
+    private func apply(_ item: HouseholdRolePreset) {
+        let presetNames = HouseholdRolePreset.all.map { String(localized: $0.name) }
+        if name.trimmingCharacters(in: .whitespaces).isEmpty || presetNames.contains(name) {
+            name = String(localized: item.name)
+        }
+        permissions = item.permissions
+        preset = item.id
     }
 }
 

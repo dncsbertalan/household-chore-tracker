@@ -257,6 +257,42 @@ class HouseholdMemberRemovalIntegrationTests {
                 .anyMatch(p -> p.getName().equals(HOUSEHOLD_ROLE_UPDATE)));
     }
 
+    @Test void anyMemberCanLeaveWithoutTheRemovalPermission() throws Exception {
+        var f = admin(); var leaver = person(f, Set.of(CHORE_COMPLETE));
+        chore(f, leaver, ChoreCreationPattern.ONCE, 0);
+        var key = UUID.randomUUID();
+        leave(f, leaver.getUserId(), key).andExpect(status().isNoContent());
+        leave(f, leaver.getUserId(), key).andExpect(status().isNoContent());
+        assertThat(members.findByHousehold_HouseholdIdAndUserId(f.household, leaver.getUserId())).isEmpty();
+        assertThat(members.findById(leaver.getHouseholdMemberId()).orElseThrow().getRemovedAt()).isNotNull();
+        mvc.perform(get(path(f)).with(jwt().jwt(j -> j.subject(leaver.getUserId().toString())))).andExpect(status().isForbidden());
+        mvc.perform(get(path(f)).with(jwt().jwt(j -> j.subject(f.user.toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.members.length()").value(1));
+    }
+
+    @Test void theLastRoleManagerAndTheOnlyMemberCannotLeave() throws Exception {
+        var alone = admin();
+        leave(alone, alone.user, UUID.randomUUID()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("household_role_last_member"));
+        var f = admin(); person(f, Set.of(CHORE_COMPLETE));
+        leave(f, f.user, UUID.randomUUID()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("household_role_last_manager"));
+        assertThat(members.findByHousehold_HouseholdIdAndUserId(f.household, f.user)).isPresent();
+        person(f, Set.of(HOUSEHOLD_ROLE_UPDATE));
+        leave(f, f.user, UUID.randomUUID()).andExpect(status().isNoContent());
+    }
+
+    @Test void outsidersCannotLeaveAHousehold() throws Exception {
+        var f = admin(); var outsider = admin();
+        leave(f, outsider.user, UUID.randomUUID()).andExpect(status().isForbidden());
+        mvc.perform(post(path(f)+"/leave").with(csrf()).header("Idempotency-Key", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions leave(Fixture f, UUID actor, UUID key) throws Exception {
+        return mvc.perform(post(path(f)+"/leave").with(jwt().jwt(j -> j.subject(actor.toString()))).header("Idempotency-Key", key));
+    }
+
     private ResultActions remove(Fixture f, UUID actor, HouseholdMember target, UUID key) throws Exception {
         return mvc.perform(delete(path(f)+"/members/"+target.getHouseholdMemberId()).param("version", target.getVersion().toString())
                 .with(jwt().jwt(j -> j.subject(actor.toString()))).header("Idempotency-Key", key));

@@ -34,7 +34,7 @@ final class WebSocketService {
         socket = nil
     }
 
-    func start(onConnected: @escaping () -> Void, onEvent: @escaping (ServerEvent) -> Void) {
+    func start(onConnected: @escaping () -> Void, onEvent: @escaping (ServerEventDto) -> Void) {
         guard loop == nil else { return }
         loop = Task {
             var delay = 1.0
@@ -65,7 +65,7 @@ final class WebSocketService {
                             case .data(let bytes): data = bytes
                             @unknown default: continue
                             }
-                            if let event = try? JSONDecoder().decode(ServerEvent.self, from: data) {
+                            if let event = try? JSONDecoder().decode(ServerEventDto.self, from: data) {
                                 onEvent(event)
                             }
                         }

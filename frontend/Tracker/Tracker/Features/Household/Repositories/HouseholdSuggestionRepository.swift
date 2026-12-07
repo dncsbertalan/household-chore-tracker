@@ -3,17 +3,17 @@ import Foundation
 nonisolated struct HouseholdSuggestionRepository: HouseholdSuggestionRepositoryProtocol {
     let apiClient: APIClient
 
-    func suggest(_ request: HouseholdSuggestionRequest, idempotencyKey: UUID) async throws -> HouseholdSuggestion {
+    func suggest(_ request: HouseholdSuggestionRequest, idempotencyKey: UUID) async throws -> HouseholdSuggestionResponse {
         try await apiClient.request(endpoint: "api/v1/households/suggestion", method: .post, body: request,
                                     headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 }
 
 nonisolated struct PreviewHouseholdSuggestionRepository: HouseholdSuggestionRepositoryProtocol {
-    func suggest(_ request: HouseholdSuggestionRequest, idempotencyKey: UUID) async throws -> HouseholdSuggestion {
+    func suggest(_ request: HouseholdSuggestionRequest, idempotencyKey: UUID) async throws -> HouseholdSuggestionResponse {
         try await Task.sleep(for: .seconds(3))
         let all = Set(HouseholdPermission.allCases)
-        return HouseholdSuggestion(
+        return HouseholdSuggestionResponse(
             name: "The Sunny Nest", description: "A family of four with a dog, sharing the load so weekends stay free.",
             roles: [
                 .init(name: "Parent", description: "Plans the week and approves finished chores.", permissions: all, creator: true),

@@ -65,7 +65,7 @@ struct CurrentUserView: View {
         }
     }
     
-    private func profileHeader(for user: CurrentUser) -> some View {
+    private func profileHeader(for user: CurrentUserResponse) -> some View {
         var name = PersonNameComponents()
         name.givenName = user.firstName
         name.familyName = user.lastName

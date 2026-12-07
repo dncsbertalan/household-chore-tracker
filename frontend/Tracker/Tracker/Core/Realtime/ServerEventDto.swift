@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ServerEvent: Decodable, Sendable {
+nonisolated struct ServerEventDto: Decodable, Sendable {
     let eventId: UUID
     let timestamp: Date
     let content: Content
@@ -25,6 +25,8 @@ nonisolated struct ServerEvent: Decodable, Sendable {
         case memberLeft = "HOUSEHOLD_MEMBER_LEFT"
         case memberRemoved = "HOUSEHOLD_MEMBER_REMOVED"
         case roleChanged = "HOUSEHOLD_ROLE_CHANGED"
+        /// Name or description changed: a silent refresh, no banner.
+        case householdUpdated = "HOUSEHOLD_UPDATED"
         case householdDeleted = "HOUSEHOLD_DELETED"
 
         var isChore: Bool { rawValue.hasPrefix("CHORE_") }

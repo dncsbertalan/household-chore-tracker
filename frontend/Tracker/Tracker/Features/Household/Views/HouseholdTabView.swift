@@ -43,6 +43,9 @@ struct HouseholdTabView: View {
         switch route {
         case .householdRoles(let householdId):
             HouseholdRolesView(viewModel: HouseholdRolesViewModel(householdId: householdId, repository: container.householdRoleRepository))
+        case .householdSettings(let householdId):
+            HouseholdSettingsView(viewModel: HouseholdSettingsViewModel(householdId: householdId,
+                repository: container.householdRepository, invitationRepository: container.householdInvitationRepository))
         case .choreDetail(let choreId):
             ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId, repository: container.choreRepository, householdRepository: container.householdRepository))
         case .createChore(let household):

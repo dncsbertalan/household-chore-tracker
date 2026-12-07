@@ -14,12 +14,8 @@ nonisolated struct HouseholdRepository: HouseholdRepositoryProtocol {
         self.apiClient = apiClient
     }
     
-    private struct RoleAssignmentResponse: Decodable {
-        let household: HouseholdResponse
-    }
-
     func assignRole(householdId: UUID, memberId: UUID, request: AssignHouseholdRoleRequest, idempotencyKey: UUID) async throws -> HouseholdResponse {
-        let response: RoleAssignmentResponse = try await apiClient.request(
+        let response: HouseholdRolesResponse = try await apiClient.request(
             endpoint: "api/v1/households/\(householdId)/members/\(memberId)/role",
             method: .put, body: request,
             headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()]
@@ -45,5 +41,28 @@ nonisolated struct HouseholdRepository: HouseholdRepositoryProtocol {
 
     func getSummaries() async throws -> [HouseholdSummaryResponse] {
         try await apiClient.request(endpoint: "api/v1/households/summaries")
+    }
+
+    func update(householdId: UUID, request: UpdateHouseholdRequest, idempotencyKey: UUID) async throws -> HouseholdResponse {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)", method: .put, body: request,
+                                    headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
+
+    func delete(householdId: UUID, version: Int64, idempotencyKey: UUID) async throws {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)", method: .delete,
+                                    queryItems: [URLQueryItem(name: "version", value: String(version)),
+                                                 URLQueryItem(name: "confirmed", value: "true")],
+                                    headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
+
+    func removeMember(householdId: UUID, memberId: UUID, version: Int64, idempotencyKey: UUID) async throws {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/members/\(memberId)", method: .delete,
+                                    queryItems: [URLQueryItem(name: "version", value: String(version))],
+                                    headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
+
+    func leave(householdId: UUID, idempotencyKey: UUID) async throws {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/leave", method: .post,
+                                    headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One completion in a chore's history: who did it, when, and whether it was on time.
 struct ChoreActivityRow: View {
-    let entry: ChoreHistoryEntry
+    let entry: ChoreHistoryEntryResponse
     let member: HouseholdMemberResponse?
 
     var body: some View {

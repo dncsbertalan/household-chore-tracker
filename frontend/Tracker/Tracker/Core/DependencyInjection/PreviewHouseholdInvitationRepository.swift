@@ -15,7 +15,13 @@ struct PreviewHouseholdInvitationRepository: HouseholdInvitationRepositoryProtoc
     
     func decline(invitationId: UUID, idempotencyKey: UUID) async throws {}
 
-    func getAllCurrentlyActive() async throws -> [HouseholdInvitationDto] {
-        HouseholdInvitationDto.mockData2
+    func getAllCurrentlyActive() async throws -> [HouseholdInvitationResponse] {
+        HouseholdInvitationResponse.mockData2
     }
+
+    func getAll(householdId: UUID) async throws -> [HouseholdInvitationResponse] {
+        HouseholdInvitationResponse.mockData2
+    }
+
+    func revoke(householdId: UUID, invitationId: UUID, idempotencyKey: UUID) async throws {}
 }

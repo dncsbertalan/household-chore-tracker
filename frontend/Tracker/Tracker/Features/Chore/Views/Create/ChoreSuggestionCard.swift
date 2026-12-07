@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The assistant's draft: what it suggests and why, laid out like the chore will be created.
 struct ChoreSuggestionCard: View {
-    let suggestion: ChoreSuggestion
+    let suggestion: ChoreSuggestionResponse
     let household: HouseholdResponse
 
     var body: some View {

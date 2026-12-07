@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The five most completed chores, each with a bar relative to the top one.
 struct ChoreFrequencyRanking: View {
-    let report: ChoreStatistics
+    let report: ChoreStatisticsResponse
 
     var body: some View {
         let ranked = Array(report.ranking.prefix(5))

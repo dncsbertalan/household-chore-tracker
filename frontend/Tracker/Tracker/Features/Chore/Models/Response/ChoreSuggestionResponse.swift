@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ChoreSuggestion: Decodable, Sendable {
+nonisolated struct ChoreSuggestionResponse: Decodable, Sendable {
     let title: String
     let description: String?
     let pattern: ChoreCreationPattern

@@ -42,7 +42,7 @@ final class CreateChoreViewModel {
         return eligible.count - (mustExcludeSelf ? 1 : 0)
     }
 
-    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestion? = nil, editing: ChoreResponse? = nil) {
+    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestionResponse? = nil, editing: ChoreResponse? = nil) {
         self.editing = editing
         self.household = household
         self.repository = repository

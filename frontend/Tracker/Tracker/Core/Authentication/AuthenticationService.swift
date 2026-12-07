@@ -53,7 +53,7 @@ struct AuthenticationService: AuthenticationServiceProtocol {
 
     // Spring requires a CSRF header plus the session cookie from this GET.
     // Both requests use the API client's same cookie-enabled URLSession.
-    private func csrfToken() async throws -> CSRFResponse {
+    private func csrfToken() async throws -> CSRFTokenResponse {
         try await apiClient.request(endpoint: "api/v1/auth/csrf")
     }
 
@@ -75,28 +75,4 @@ struct AuthenticationService: AuthenticationServiceProtocol {
         
         return tokens
     }
-}
-
-nonisolated private struct LoginRequest: Encodable {
-    let email: String
-    let password: String
-}
-
-nonisolated private struct RegisterRequest: Encodable {
-    let email: String
-    let password: String
-    let firstName: String
-    let lastName: String
-}
-
-nonisolated private struct CSRFResponse: Decodable {
-    let headerName: String
-    let token: String
-}
-
-nonisolated struct RegistrationResponse: Decodable, Sendable {
-    let id: UUID
-    let email: String
-    let firstName: String
-    let lastName: String
 }

@@ -11,7 +11,7 @@ public record HouseholdActivity(Kind kind, UUID householdId, String householdNam
                                 UUID subjectUserId, UUID invitationId, String detail, List<UUID> recipients) {
     public enum Kind {
         INVITATION_ACCEPTED, INVITATION_DECLINED, INVITATION_REVOKED,
-        MEMBER_JOINED, MEMBER_LEFT, MEMBER_REMOVED, ROLE_CHANGED, DELETED
+        MEMBER_JOINED, MEMBER_LEFT, MEMBER_REMOVED, ROLE_CHANGED, UPDATED, DELETED
     }
 
     public HouseholdActivity {

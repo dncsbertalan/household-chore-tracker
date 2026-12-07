@@ -11,7 +11,7 @@ import Observation
 @Observable
 @MainActor
 final class HouseholdInvitationListViewModel {
-    private(set) var householdInvitations: [HouseholdInvitationDto] = []
+    private(set) var householdInvitations: [HouseholdInvitationResponse] = []
 
     private(set) var processingInvitationIDs: Set<UUID> = []
     private var completedInvitationIDs: Set<UUID> = []
@@ -48,24 +48,20 @@ final class HouseholdInvitationListViewModel {
         }
     }
 
-    func accept(_ invitation: HouseholdInvitationDto) async {
+    func accept(_ invitation: HouseholdInvitationResponse) async {
         await respond(to: invitation, accepting: true)
     }
 
-    func decline(_ invitation: HouseholdInvitationDto) async {
+    func decline(_ invitation: HouseholdInvitationResponse) async {
         await respond(to: invitation, accepting: false)
     }
 
-    private func respond(to invitation: HouseholdInvitationDto, accepting: Bool) async {
+    private func respond(to invitation: HouseholdInvitationResponse, accepting: Bool) async {
         guard invitation.status == .pending,
               !completedInvitationIDs.contains(invitation.id),
               processingInvitationIDs.insert(invitation.id).inserted else { return }
         
         defer { processingInvitationIDs.remove(invitation.id) }
-        
-        do {
-            try await Task.sleep(for: .seconds(3))
-        } catch {}
         
         errorMessage = nil
 

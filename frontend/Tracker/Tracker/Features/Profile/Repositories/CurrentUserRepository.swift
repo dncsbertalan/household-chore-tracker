@@ -13,11 +13,11 @@ nonisolated struct CurrentUserRepository: CurrentUserRepositoryProtocol {
 
     init(apiClient: APIClient) { self.apiClient = apiClient }
 
-    func uploadProfileImage(_ data: Data) async throws -> CurrentUser {
+    func uploadProfileImage(_ data: Data) async throws -> CurrentUserResponse {
         try await apiClient.uploadImage(data, type: .jpeg, endpoint: "api/v1/users/me/profile-image", method: .put)
     }
 
-    func getCurrentUser() async throws -> CurrentUser {
+    func getCurrentUser() async throws -> CurrentUserResponse {
         try await apiClient.request(endpoint: "api/v1/users/me")
     }
 }

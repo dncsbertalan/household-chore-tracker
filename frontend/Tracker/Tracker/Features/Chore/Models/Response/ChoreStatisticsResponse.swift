@@ -1,7 +1,7 @@
 import Foundation
 
 /// Weekly completion counts per chore for the last eight weeks, as returned by the statistics endpoint.
-nonisolated struct ChoreStatistics: Decodable, Sendable {
+nonisolated struct ChoreStatisticsResponse: Decodable, Sendable {
     let firstWeek: String
     let buckets: [Bucket]
 

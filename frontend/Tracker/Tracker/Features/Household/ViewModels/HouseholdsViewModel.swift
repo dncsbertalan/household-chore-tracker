@@ -12,7 +12,7 @@ import Observation
 @MainActor
 final class HouseholdsViewModel {
     private(set) var householdSummaries: [HouseholdSummaryResponse] = []
-    private(set) var householdInvitations: [HouseholdInvitationDto] = []
+    private(set) var householdInvitations: [HouseholdInvitationResponse] = []
 
     private var invitationLoad = UUID()
     private(set) var isLoadingInvitations = false

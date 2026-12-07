@@ -1,6 +1,8 @@
 package hu.dncs.tracker;
 
 import hu.dncs.tracker.household.application.HouseholdAuthorizationService;
+import hu.dncs.tracker.identity.domain.model.User;
+import hu.dncs.tracker.identity.infrastructure.persistence.UserRepository;
 import hu.dncs.tracker.household.domain.model.*;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdRepository;
@@ -45,12 +47,13 @@ class HouseholdAuthorizationIntegrationTests {
     @Autowired HouseholdMemberRepository members;
     @Autowired PermissionRepository permissions;
     @Autowired JdbcTemplate jdbc;
+    @Autowired UserRepository users;
     @Autowired MockMvc mvc;
 
     @Test
     void memberCanCreateChoresOnlyWithTheMatchingRoleGrant() {
-        var userId = UUID.randomUUID();
-        var household = household(UUID.randomUUID());
+        var userId = user();
+        var household = household(user());
         membership(household, userId, role(household, false, CHORE_CREATE));
 
         assertThat(authorization.hasPermission(household.getHouseholdId(), userId, CHORE_CREATE)).isTrue();
@@ -61,7 +64,7 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void creatorAndSystemRoleDoNotBypassMissingGrants() {
-        var creatorId = UUID.randomUUID();
+        var creatorId = user();
         var household = household(creatorId);
         membership(household, creatorId, role(household, true, CHORE_DELETE));
 
@@ -70,7 +73,7 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void creatorWithoutMembershipHasNoAccess() {
-        var creatorId = UUID.randomUUID();
+        var creatorId = user();
         var household = household(creatorId);
         role(household, false, CHORE_CREATE);
 
@@ -79,9 +82,9 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void grantsInAnotherHouseholdDoNotApply() {
-        var userId = UUID.randomUUID();
-        var first = household(UUID.randomUUID());
-        var second = household(UUID.randomUUID());
+        var userId = user();
+        var first = household(user());
+        var second = household(user());
         membership(first, userId, role(first, false, CHORE_CREATE));
         membership(second, userId, role(second, false, CHORE_DELETE));
 
@@ -90,9 +93,9 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void roleFromAnotherHouseholdCannotGrantAccessThroughInconsistentMembership() {
-        var userId = UUID.randomUUID();
-        var first = household(UUID.randomUUID());
-        var second = household(UUID.randomUUID());
+        var userId = user();
+        var first = household(user());
+        var second = household(user());
         var member = membership(first, userId, role(first, false));
         var foreignRole = role(second, false, CHORE_CREATE);
         jdbc.update("UPDATE household_member SET household_role_id = ? WHERE household_member_id = ?",
@@ -103,8 +106,8 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void revokingAGrantTakesEffectOnTheNextCheck() {
-        var userId = UUID.randomUUID();
-        var household = household(UUID.randomUUID());
+        var userId = user();
+        var household = household(user());
         var role = role(household, false, CHORE_CREATE);
         membership(household, userId, role);
         assertThat(authorization.hasPermission(household.getHouseholdId(), userId, CHORE_CREATE)).isTrue();
@@ -117,8 +120,8 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void removingMembershipTakesEffectOnTheNextCheck() {
-        var userId = UUID.randomUUID();
-        var household = household(UUID.randomUUID());
+        var userId = user();
+        var household = household(user());
         var member = membership(household, userId, role(household, false, CHORE_CREATE));
         assertThat(authorization.hasPermission(household.getHouseholdId(), userId, CHORE_CREATE)).isTrue();
 
@@ -135,8 +138,8 @@ class HouseholdAuthorizationIntegrationTests {
 
     @Test
     void authenticatedCallerGetsForbiddenWithoutTheGrantAndSucceedsWithIt() throws Exception {
-        var userId = UUID.randomUUID();
-        var household = household(UUID.randomUUID());
+        var userId = user();
+        var household = household(user());
         membership(household, userId, role(household, false, CHORE_CREATE));
         var path = "/_test/households/" + household.getHouseholdId() + "/chore-create";
 
@@ -157,6 +160,11 @@ class HouseholdAuthorizationIntegrationTests {
         assertThat(authorization.hasPermission(householdId, userId, CHORE_CREATE)).isFalse();
         assertThatThrownBy(() -> authorization.requirePermission(householdId, userId, CHORE_CREATE))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    /** Households and memberships reference real accounts, so each test person is a saved user. */
+    private UUID user() {
+        return users.saveAndFlush(new User(UUID.randomUUID() + "@test.invalid", "Test", "User")).getId();
     }
 
     private Household household(UUID creatorId) {

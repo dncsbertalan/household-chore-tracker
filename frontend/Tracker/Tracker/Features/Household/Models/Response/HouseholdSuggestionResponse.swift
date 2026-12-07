@@ -1,7 +1,7 @@
 import Foundation
 
 /// The assistant's draft household. Nothing is saved until the user reviews it and creates it.
-nonisolated struct HouseholdSuggestion: Decodable, Sendable {
+nonisolated struct HouseholdSuggestionResponse: Decodable, Sendable {
     let name: String
     let description: String
     let roles: [Role]

@@ -3,14 +3,15 @@ import XCTest
 
 @MainActor
 final class HouseholdInvitationListViewModelTests: XCTestCase {
-    func testSuccessfulResponsesRefreshHouseholdsAndBadge() async {
-        let invitations = ControlledInvitationRepository()
+    func testHouseholdListReflectsResponsesAfterReload() async {
+        let invitations = ControlledInvitationRepository(forgetsResponded: true)
         let households = CountingHouseholdRepository()
-        let parent = HouseholdsViewModel(householdRepository: households, householdInvitationRepository: invitations)
-        await parent.load()
-        XCTAssertEqual(parent.householdInvitations.count, 2)
-        XCTAssertTrue(parent.householdSummaries.isEmpty)
-        let inbox = parent.makeInvitationListViewModel()
+        let list = HouseholdsViewModel(householdRepository: households, householdInvitationRepository: invitations)
+        await list.load()
+        XCTAssertEqual(list.householdInvitations.count, 2)
+        XCTAssertTrue(list.householdSummaries.isEmpty)
+        // The inbox is its own screen; the household list reloads when the server reports a change.
+        let inbox = HouseholdInvitationListViewModel(householdInvitationRepository: invitations)
         await inbox.load()
         let first = inbox.householdInvitations[0]
         let second = inbox.householdInvitations[1]
@@ -20,17 +21,20 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
         await households.addHousehold()
         await invitations.complete(first.id)
         await accept.value
-        XCTAssertEqual(parent.householdInvitations.map(\.id), [second.id])
-        XCTAssertEqual(parent.householdSummaries.count, 1)
+        await list.load()
+        XCTAssertEqual(list.householdInvitations.map(\.id), [second.id])
+        XCTAssertEqual(list.householdSummaries.count, 1)
 
         let decline = Task { await inbox.decline(second) }
         await invitations.waitForRequests(2)
         await invitations.complete(second.id)
         await decline.value
-        XCTAssertTrue(parent.householdInvitations.isEmpty)
-        XCTAssertEqual(parent.householdSummaries.count, 1)
+        await list.loadInvitations()
+        XCTAssertTrue(list.householdInvitations.isEmpty)
+        XCTAssertTrue(inbox.householdInvitations.isEmpty)
+        XCTAssertEqual(list.householdSummaries.count, 1)
         let calls = await households.calls
-        XCTAssertEqual(calls, 3)
+        XCTAssertEqual(calls, 2)
     }
 
     func testRequestsAreIndependentAndDuplicateActionsAreIgnored() async {
@@ -76,9 +80,15 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
 }
 
 private actor ControlledInvitationRepository: HouseholdInvitationRepositoryProtocol {
+    func getAll(householdId: UUID) async throws -> [HouseholdInvitationResponse] { invitations }
+    func revoke(householdId: UUID, invitationId: UUID, idempotencyKey: UUID) async throws {}
+    /// When true, answered invitations drop out of later loads, like on the server.
+    let forgetsResponded: Bool
+    private var responded: Set<UUID> = []
+    init(forgetsResponded: Bool = false) { self.forgetsResponded = forgetsResponded }
     func invite(householdId: UUID, request: InviteHouseholdMemberRequest, idempotencyKey: UUID) async throws {}
     let invitations = (0..<2).map { _ in
-        HouseholdInvitationDto(
+        HouseholdInvitationResponse(
             householdInvitationId: UUID(), householdId: UUID(), householdName: "Home",
             invitedByLastName: "Test", invitedByFirstName: "User", status: .pending,
             expiresAt: .distantFuture, createdAt: .now
@@ -88,7 +98,9 @@ private actor ControlledInvitationRepository: HouseholdInvitationRepositoryProto
     var requestCount: Int { keys.count }
     private var pending: [UUID: CheckedContinuation<Void, any Error>] = [:]
 
-    func getAllCurrentlyActive() async throws -> [HouseholdInvitationDto] { invitations }
+    func getAllCurrentlyActive() async throws -> [HouseholdInvitationResponse] {
+        forgetsResponded ? invitations.filter { !responded.contains($0.id) } : invitations
+    }
     func accept(invitationId: UUID, idempotencyKey: UUID) async throws {
         try await suspend(invitationId, key: idempotencyKey)
     }
@@ -107,12 +119,19 @@ private actor ControlledInvitationRepository: HouseholdInvitationRepositoryProto
         if failing {
             continuation?.resume(throwing: URLError(.notConnectedToInternet))
         } else {
+            responded.insert(id)
             continuation?.resume()
         }
     }
 }
 
 private actor CountingHouseholdRepository: HouseholdRepositoryProtocol {
+    func update(householdId: UUID, request: UpdateHouseholdRequest, idempotencyKey: UUID) async throws -> HouseholdResponse {
+        try await get(householdId: householdId)
+    }
+    func delete(householdId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
+    func removeMember(householdId: UUID, memberId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
+    func leave(householdId: UUID, idempotencyKey: UUID) async throws {}
     func assignRole(householdId: UUID, memberId: UUID, request: AssignHouseholdRoleRequest, idempotencyKey: UUID) async throws -> HouseholdResponse {
         try await get(householdId: householdId)
     }

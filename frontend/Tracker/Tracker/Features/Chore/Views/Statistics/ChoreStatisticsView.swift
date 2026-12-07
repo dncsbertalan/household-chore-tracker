@@ -11,7 +11,7 @@ struct ChoreStatisticsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var householdId: UUID?
     @State private var metric = Metric.weekly
-    @State private var report: ChoreStatistics?
+    @State private var report: ChoreStatisticsResponse?
     @State private var errorMessage: String?
     /// Identifies the newest load, so a slow earlier response cannot overwrite a newer one.
     @State private var request = UUID()

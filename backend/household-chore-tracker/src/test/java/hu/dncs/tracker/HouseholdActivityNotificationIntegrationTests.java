@@ -36,6 +36,7 @@ class HouseholdActivityNotificationIntegrationTests {
     @Autowired HouseholdRepository households;
     @Autowired HouseholdRoleRepository roles;
     @Autowired HouseholdMemberRepository members;
+    @Autowired hu.dncs.tracker.household.application.usecase.UpdateHouseholdUseCase updateHousehold;
 
     @Test void acceptingNotifiesTheInviterAndAnnouncesTheNewMemberToTheOthers() {
         var f = fixture();
@@ -89,6 +90,20 @@ class HouseholdActivityNotificationIntegrationTests {
         verify(publisher).send(eq(last), argThat(e -> e.type() == ServerEvent.Type.HOUSEHOLD_DELETED
                 && "Home".equals(view(e).householdName()) && "Owner Person".equals(view(e).actorName())));
         verify(publisher, never()).send(eq(f.owner), argThat(e -> e.type() == ServerEvent.Type.HOUSEHOLD_DELETED));
+    }
+
+    @Test void editingAndLeavingNotifyTheOtherMembers() {
+        var f = fixture();
+        updateHousehold.execute(f.home, new hu.dncs.tracker.household.application.command.UpdateHouseholdCommand(
+                "New home", null, households.findById(f.home).orElseThrow().getVersion()), f.owner);
+        verify(publisher).send(eq(f.other), argThat(e -> e.type() == ServerEvent.Type.HOUSEHOLD_UPDATED
+                && "New home".equals(view(e).householdName())));
+        verify(publisher, never()).send(eq(f.owner), argThat(e -> e.type() == ServerEvent.Type.HOUSEHOLD_UPDATED));
+
+        // Leaving needs no removal grant: the plain member leaves on their own.
+        management.leave(f.home, f.other);
+        verify(publisher).send(eq(f.owner), argThat(e -> e.type() == ServerEvent.Type.HOUSEHOLD_MEMBER_LEFT
+                && "Other Member".equals(view(e).subjectName())));
     }
 
     private ActivityView view(ServerEvent<?> event) { return mapper.convertValue(event.payload(), ActivityView.class); }

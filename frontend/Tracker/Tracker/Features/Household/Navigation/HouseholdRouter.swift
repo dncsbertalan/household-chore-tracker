@@ -11,6 +11,7 @@ enum HouseholdRoute: Hashable {
     case createChore(household: HouseholdResponse)
     case choreDetail(_ choreId: UUID)
     case householdRoles(_ householdId: UUID)
+    case householdSettings(_ householdId: UUID)
     case invitations
     case householdDetail(_ householdId: UUID)
     case householdMemberDetails(_ member: HouseholdMemberResponse, isCurrentUser: Bool)

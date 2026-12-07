@@ -16,4 +16,10 @@ nonisolated struct HouseholdRoleRepository: HouseholdRoleRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/households/\(householdId)/roles/\(roleId)", method: .put,
                                     body: request, headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
+
+    func delete(householdId: UUID, roleId: UUID, version: Int64, idempotencyKey: UUID) async throws -> HouseholdRolesResponse {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/roles/\(roleId)", method: .delete,
+                                    queryItems: [URLQueryItem(name: "version", value: String(version))],
+                                    headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
 }

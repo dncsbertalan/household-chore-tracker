@@ -108,7 +108,7 @@ final class TrackerTests: XCTestCase {
     private func makeService(store: MemoryTokenStore) -> AuthenticationService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [AuthURLProtocol.self]
-        let api = APIClient(baseURL: URL(string: "https://tracker.test/api/v1")!, session: URLSession(configuration: configuration), tokenStore: store)
+        let api = APIClient(baseURL: URL(string: "https://tracker.test")!, session: URLSession(configuration: configuration), tokenStore: store)
         return AuthenticationService(apiClient: api, tokenStore: store)
     }
 

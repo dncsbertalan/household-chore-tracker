@@ -10,7 +10,7 @@ final class ChoreDetailViewModel {
     var errorMessage: String?
     private(set) var household: HouseholdResponse?
     private(set) var isActing = false
-    private(set) var recent: [ChoreHistoryEntry] = []
+    private(set) var recent: [ChoreHistoryEntryResponse] = []
     private(set) var total = 0
     private(set) var actionPath: String?
     private(set) var notice: String?
@@ -20,7 +20,7 @@ final class ChoreDetailViewModel {
     private var needsRefresh = false
 
     func clearNotice() { notice = nil }
-    func history(page: Int) async throws -> [ChoreHistoryEntry] { try await repository.history(choreId: choreId, page: page) }
+    func history(page: Int) async throws -> [ChoreHistoryEntryResponse] { try await repository.history(choreId: choreId, page: page) }
 
     var isBusy: Bool { isStarting || isActing || isLoading }
     

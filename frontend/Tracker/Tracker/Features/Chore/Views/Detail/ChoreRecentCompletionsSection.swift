@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The latest few completions, with a link to the full history.
 struct ChoreRecentCompletionsSection: View {
-    let entries: [ChoreHistoryEntry]
+    let entries: [ChoreHistoryEntryResponse]
     let member: (UUID) -> HouseholdMemberResponse?
     let onShowAll: () -> Void
 

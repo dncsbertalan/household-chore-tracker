@@ -32,7 +32,7 @@ nonisolated struct HouseholdDraft: Equatable, Sendable {
         self.name = name; self.description = description; self.roles = roles; self.chores = chores; self.explanation = explanation
     }
 
-    init(_ suggestion: HouseholdSuggestion) {
+    init(_ suggestion: HouseholdSuggestionResponse) {
         let roles = suggestion.roles.map {
             Role(name: $0.name, description: $0.description, permissions: $0.creator ? Set(HouseholdPermission.allCases) : $0.permissions,
                  isCreator: $0.creator)

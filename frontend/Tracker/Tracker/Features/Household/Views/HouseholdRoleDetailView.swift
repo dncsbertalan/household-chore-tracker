@@ -5,6 +5,8 @@ struct HouseholdRoleDetailView: View {
     @Bindable var viewModel: HouseholdRolesViewModel
     @State private var name: String
     @State private var permissions: Set<HouseholdPermission>
+    @State private var isConfirmingDelete = false
+    @Environment(\.dismiss) private var dismiss
 
     init(role: HouseholdRoleResponse, viewModel: HouseholdRolesViewModel) {
         originalRole = role
@@ -18,8 +20,12 @@ struct HouseholdRoleDetailView: View {
     }
     
     var body: some View {
-        HouseholdRoleForm(name: $name, permissions: $permissions, isSystemRole: role.isSystemRole)
-        .disabled(!viewModel.canEdit(role) || viewModel.isSaving)
+        HouseholdRoleForm(name: $name, permissions: $permissions, isSystemRole: role.isSystemRole,
+                          isEditable: viewModel.canEdit(role) && !viewModel.isSaving) {
+            EmptyView()
+        } trailing: {
+            if viewModel.canDelete(role) { deleteSection }
+        }
         .navigationTitle(role.name)
         .smoothScrollEdges()
         .navigationBarTitleDisplayMode(.inline)
@@ -39,6 +45,13 @@ struct HouseholdRoleDetailView: View {
                 }
             }
         }
+        .confirmationDialog("Delete this role?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button("Delete role", role: .destructive) {
+                Task { if await viewModel.delete(role) { dismiss() } }
+            }
+        } message: {
+            Text("The role is removed from this household. This can't be undone.")
+        }
         .alert("Unable to save role", isPresented: Binding(
             get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }
         )) {
@@ -49,6 +62,20 @@ struct HouseholdRoleDetailView: View {
             } }
             Button("common.ok", role: .cancel) { viewModel.errorMessage = nil }
         } message: { Text(viewModel.errorMessage ?? "") }
+    }
+}
+
+extension HouseholdRoleDetailView {
+    private var deleteSection: some View {
+        let holders = viewModel.holders(of: role)
+        return Section {
+            Button("Delete role", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                .disabled(!holders.isEmpty || viewModel.isSaving)
+        } footer: {
+            if !holders.isEmpty {
+                Text("Members with this role: \(holders.count). Give them another role before deleting it.")
+            }
+        }
     }
 }
 

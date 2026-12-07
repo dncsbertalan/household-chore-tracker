@@ -52,6 +52,14 @@ struct HouseholdDetailView: View {
             if viewModel.isLoading && viewModel.household == nil { ProgressView() }
         }
         .toolbar {
+            if let household = viewModel.household {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { router.navigate(to: .householdSettings(household.id)) } label: {
+                        Label("Household settings", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("householdSettings")
+                }
+            }
             if let household = viewModel.household,
                household.me.householdRole.permissions.contains(where: {
                    [.roleView, .roleCreate, .roleUpdate, .roleDelete, .memberAssignRole, .memberRemove, .memberView, .memberInvite].contains($0)
@@ -112,6 +120,10 @@ struct HouseholdDetailView: View {
         }
         .task(id: container.serverEvents.choreRevision) { await viewModel.loadChores() }
         .task(id: container.serverEvents.householdRevision) { await viewModel.load() }
+        .onChange(of: viewModel.isGone) { _, gone in
+            // Deleted, or the user was removed: this screen no longer applies.
+            if gone { router.popToRoot() }
+        }
         .refreshable { await viewModel.load() }
         .alert("Unable to load household", isPresented: Binding(
             get: { viewModel.errorMessage != nil },

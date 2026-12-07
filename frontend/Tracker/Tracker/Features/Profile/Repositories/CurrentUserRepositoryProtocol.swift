@@ -8,6 +8,6 @@
 import Foundation
 
 nonisolated protocol CurrentUserRepositoryProtocol: Sendable {
-    func uploadProfileImage(_ data: Data) async throws -> CurrentUser
-    func getCurrentUser() async throws -> CurrentUser
+    func uploadProfileImage(_ data: Data) async throws -> CurrentUserResponse
+    func getCurrentUser() async throws -> CurrentUserResponse
 }

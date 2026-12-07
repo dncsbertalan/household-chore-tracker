@@ -7,19 +7,24 @@ import hu.dncs.tracker.identity.api.UserInfo;
 import java.time.Instant;
 import java.util.UUID;
 
-public record HouseholdInvitationDto(
+public record HouseholdInvitationResponse(
         UUID householdInvitationId,
         UUID householdId,
         String householdName,
+        String email,
+        UUID householdRoleId,
+        String householdRoleName,
+        UUID invitedByUserId,
         String invitedByLastName,
         String invitedByFirstName,
         HouseholdInvitationStatus status,
         Instant expiresAt,
         Instant createdAt
 ) {
-    public static HouseholdInvitationDto from(HouseholdInvitationDetails invitation) {
-        return new HouseholdInvitationDto(invitation.householdInvitationId(), invitation.householdId(),
-                invitation.householdName(),invitation.invitedByLastName(),invitation.invitedByFirstName(),
+    public static HouseholdInvitationResponse from(HouseholdInvitationDetails invitation) {
+        return new HouseholdInvitationResponse(invitation.householdInvitationId(), invitation.householdId(),
+                invitation.householdName(), invitation.email(), invitation.householdRoleId(),
+                invitation.householdRoleName(), invitation.invitedByUserId(), invitation.invitedByLastName(),invitation.invitedByFirstName(),
                 invitation.status(), invitation.expiresAt(), invitation.createdAt());
     }
 }

@@ -2,20 +2,20 @@ import Foundation
 
 nonisolated struct PreviewChoreRepository: ChoreRepositoryProtocol {
     func delete(choreId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
-    var detailFixture: ChoreDetailSummary?
+    var detailFixture: ChoreSummaryResponse?
     var detailLoadError: APIError?
     var detailLoadDelay: Duration?
 
-    func summary(choreId: UUID) async throws -> ChoreDetailSummary {
+    func summary(choreId: UUID) async throws -> ChoreSummaryResponse {
         if let detailLoadDelay { try await Task.sleep(for: detailLoadDelay) }
         if let detailLoadError { throw detailLoadError }
         if let detailFixture { return detailFixture }
         return try await .init(chore: get(choreId: choreId), recent: [], total: 0)
     }
 
-    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntry] { [] }
+    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] { [] }
 
-    func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatistics {
+    func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatisticsResponse {
         .init(firstWeek: "2026-10-12", buckets: [])
     }
 

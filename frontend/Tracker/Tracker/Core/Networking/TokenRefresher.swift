@@ -40,7 +40,7 @@ actor TokenRefresher {
         guard tokens.refreshExpiresAt > Date() else { throw APIError.unauthorized }
 
         // Fetch CSRF before marking rotation pending: failure here cannot consume the refresh token.
-        let csrf: RefreshCSRFResponse = try await request(endpoint: "api/v1/auth/csrf")
+        let csrf: CSRFTokenResponse = try await request(endpoint: "api/v1/auth/csrf")
         guard try await tokenStore.load() == tokens else { throw APIError.unauthorized }
         var rotating = tokens
         rotating.refreshPending = true
@@ -72,13 +72,4 @@ actor TokenRefresher {
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
-}
-
-nonisolated private struct RefreshCSRFResponse: Decodable {
-    let headerName: String
-    let token: String
-}
-
-nonisolated private struct RefreshTokenRequest: Encodable {
-    let refreshToken: String
 }

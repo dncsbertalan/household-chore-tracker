@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct HouseholdInvitationListItemView: View {
-    let invitation: HouseholdInvitationDto
+    let invitation: HouseholdInvitationResponse
     var isProcessing = false
     let onAccept: (() -> Void)?
     let onDecline: (() -> Void)?
@@ -77,10 +77,13 @@ private extension HouseholdInvitationListItemView {
 
     var details: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            infoRow(
-                icon: "person.crop.circle.fill",
-                text: "Invited by \(invitation.invitedByFirstName) \(invitation.invitedByLastName)"
-            )
+            HStack(spacing: Theme.Spacing.sm) {
+                AvatarView(firstName: invitation.invitedByFirstName, lastName: invitation.invitedByLastName,
+                           userID: invitation.invitedByUserId, size: Theme.AvatarSize.tiny)
+                Text("Invited by \(invitation.invitedByFirstName) \(invitation.invitedByLastName)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
 
             infoRow(
                 icon: "calendar",
@@ -153,5 +156,5 @@ private extension HouseholdInvitationListItemView {
 }
 
 #Preview {
-    HouseholdInvitationListItemView(invitation: HouseholdInvitationDto.mockData, onAccept: nil, onDecline: nil)
+    HouseholdInvitationListItemView(invitation: HouseholdInvitationResponse.mockData, onAccept: nil, onDecline: nil)
 }

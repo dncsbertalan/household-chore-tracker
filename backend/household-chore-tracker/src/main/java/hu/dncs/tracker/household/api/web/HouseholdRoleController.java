@@ -60,5 +60,11 @@ class HouseholdRoleController {
         return responses.from(
                 service.removeMember(householdId, memberId, version, user(auth)), user(auth));
     }
+    @PostMapping("/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Idempotent("household.leave")
+    void leave(@PathVariable UUID householdId, Authentication auth) {
+        service.leave(householdId, user(auth));
+    }
     private UUID user(Authentication auth) { return UUID.fromString(auth.getName()); }
 }

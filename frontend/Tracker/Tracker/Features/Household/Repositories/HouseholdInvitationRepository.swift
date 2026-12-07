@@ -37,7 +37,16 @@ nonisolated struct HouseholdInvitationRepository: HouseholdInvitationRepositoryP
         )
     }
 
-    func getAllCurrentlyActive() async throws -> [HouseholdInvitationDto] {
+    func getAllCurrentlyActive() async throws -> [HouseholdInvitationResponse] {
         try await apiClient.request(endpoint: "api/v1/household-invitations")
+    }
+
+    func getAll(householdId: UUID) async throws -> [HouseholdInvitationResponse] {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/invitations")
+    }
+
+    func revoke(householdId: UUID, invitationId: UUID, idempotencyKey: UUID) async throws {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/invitations/\(invitationId)",
+                                    method: .delete, headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 }

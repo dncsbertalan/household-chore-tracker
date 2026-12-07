@@ -8,7 +8,7 @@ final class ChoreAssistanceViewModel {
     var description = ""
     /// A photo of the task, already downscaled for upload.
     var photo: ChorePhoto?
-    private(set) var suggestion: ChoreSuggestion?
+    private(set) var suggestion: ChoreSuggestionResponse?
     private(set) var isGenerating = false
     var errorMessage: String?
     let household: HouseholdResponse

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// On-time rate and how many completions were on time, late or had no deadline.
 struct ChoreDeadlineSummary: View {
-    let report: ChoreStatistics
+    let report: ChoreStatisticsResponse
 
     var body: some View {
         let onTime = report.buckets.reduce(0) { $0 + $1.onTime }

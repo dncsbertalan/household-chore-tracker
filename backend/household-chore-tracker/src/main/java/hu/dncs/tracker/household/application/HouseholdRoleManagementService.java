@@ -129,6 +129,24 @@ public class HouseholdRoleManagementService {
                 target.getUserId().equals(userId) ? null : result(householdId, userId));
     }
 
+    /**
+     * Ends the caller's own membership. Any member may leave, but not as the last member (delete the household instead)
+     * and not as the last member who can manage roles (hand that permission to someone first).
+     */
+    @Transactional
+    public void leave(UUID householdId, UUID userId) {
+        var household = lock(householdId);
+        var membership = member(householdId, userId);
+        var others = members.otherActiveUserIds(householdId, userId);
+        if (others.isEmpty()) throw error(LAST_MEMBER, "You are the only member. Delete the household instead of leaving it.");
+        membership.remove(clock.instant());
+        requireManager(householdId);
+        choreMemberRemoval.removeAssignments(householdId, membership.getHouseholdMemberId(), membership.getHouseholdMemberId());
+        members.flush();
+        events.publishEvent(new HouseholdActivity(HouseholdActivity.Kind.MEMBER_LEFT, householdId, household.getName(),
+                userId, userId, null, null, others));
+    }
+
     private HouseholdRoleManagement result(UUID householdId, UUID userId) {
         var actions = policy.actions(member(householdId, userId));
         var catalog = actions.canView() ? permissions.findAll().stream().sorted(Comparator.comparing(Permission::getName)).toList() : List.<Permission>of();

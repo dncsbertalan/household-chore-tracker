@@ -24,7 +24,7 @@ final class AppState {
     var sessionRevision = 0
     var isAuthenticated = false
     
-    private(set) var currentUser: CurrentUser?
+    private(set) var currentUser: CurrentUserResponse?
     private(set) var currentUserError: String?
     var currentUserId: UUID? { currentUser?.id }
 
@@ -55,7 +55,7 @@ final class AppState {
         selectedHouseholdId = nil
     }
 
-    func updateCurrentUser(_ user: CurrentUser, revision: Int) {
+    func updateCurrentUser(_ user: CurrentUserResponse, revision: Int) {
         guard isAuthenticated, sessionRevision == revision, currentUserId == user.id else { return }
         currentUser = user
     }

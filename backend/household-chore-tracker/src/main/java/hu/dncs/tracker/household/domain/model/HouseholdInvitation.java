@@ -2,7 +2,6 @@ package hu.dncs.tracker.household.domain.model;
 
 import jakarta.persistence.*;
 import lombok.Getter;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
@@ -41,7 +40,7 @@ public class HouseholdInvitation {
     @Column(name = "responded_at")
     private Instant respondedAt;
 
-    @CreationTimestamp
+    // Set from the service clock in the constructor, so it stays consistent with expiresAt.
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

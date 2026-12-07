@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Total completions and a bar per week.
 struct ChoreWeeklyActivityChart: View {
-    let report: ChoreStatistics
+    let report: ChoreStatisticsResponse
     let calendar: Calendar
 
     var body: some View {

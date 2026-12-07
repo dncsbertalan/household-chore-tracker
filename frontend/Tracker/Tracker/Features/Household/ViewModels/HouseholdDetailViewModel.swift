@@ -13,6 +13,8 @@ import Observation
 final class HouseholdDetailViewModel {
     private(set) var household: HouseholdResponse?
     private(set) var isLoading = false
+    /// Set when the household was deleted or the user lost access to it.
+    private(set) var isGone = false
     var errorMessage: String?
     private(set) var chores: [ChoreResponse] = []
     private(set) var isLoadingChores = false
@@ -120,7 +122,10 @@ final class HouseholdDetailViewModel {
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = error.localizedDescription
+            switch error {
+            case APIError.forbidden where household != nil, APIError.notFound where household != nil: isGone = true
+            default: errorMessage = error.localizedDescription
+            }
         }
     }
 }

@@ -104,17 +104,16 @@ class HouseholdInvitationIntegrationTests {
 
         var accepted = mutate(post(INBOX + "/" + id + "/accept"), recipient);
         assertThat(accepted.getResponse().getStatus()).isEqualTo(200);
-        jsonPath("$.householdId").value(householdId.toString()).match(accepted);
-        jsonPath("$.name").value("Our home").match(accepted);
-        jsonPath("$.roles.length()").value(2).match(accepted);
-        jsonPath("$.membership.userId").value(recipient.toString()).match(accepted);
-        jsonPath("$.membership.userId").value(recipient.toString()).match(accepted);
-        jsonPath("$.membership.email").value(recipientEmail).match(accepted);
-        jsonPath("$.membership.firstName").value("Test").match(accepted);
-        jsonPath("$.membership.lastName").value("User").match(accepted);
-        jsonPath("$.membership.householdRole.householdRoleId").value(memberRoleId.toString()).match(accepted);
-        jsonPath("$.membership.householdRole.permissions[0].name").value("CHORE_CREATE").match(accepted);
-        jsonPath("$.membership.joinedAt").exists().match(accepted);
+        // Accepting returns no body; the new membership is read back from the household.
+        mvc.perform(auth(get("/api/v1/households/" + householdId), recipient)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Our home"))
+                .andExpect(jsonPath("$.me.userId").value(recipient.toString()))
+                .andExpect(jsonPath("$.me.email").value(recipientEmail))
+                .andExpect(jsonPath("$.me.firstName").value("Test"))
+                .andExpect(jsonPath("$.me.lastName").value("User"))
+                .andExpect(jsonPath("$.me.householdRole.householdRoleId").value(memberRoleId.toString()))
+                .andExpect(jsonPath("$.me.householdRole.permissions[0]").value("CHORE_CREATE"))
+                .andExpect(jsonPath("$.me.joinedAt").exists());
         assertThat(memberCount(recipient)).isEqualTo(1);
         assertThat(storedStatus(id)).isEqualTo("ACCEPTED");
         mvc.perform(auth(get(INBOX), recipient)).andExpect(jsonPath("$.length()").value(0));
@@ -197,7 +196,7 @@ class HouseholdInvitationIntegrationTests {
         var id = id(invite(recipientEmail, memberRoleId));
         var declined = mutate(post(INBOX + "/" + id + "/decline"), recipient);
         assertThat(declined.getResponse().getStatus()).isEqualTo(200);
-        jsonPath("$.status").value("DECLINED").match(declined);
+        assertThat(storedStatus(id)).isEqualTo("DECLINED");
         assertThat(memberCount(recipient)).isZero();
         assertThat(mutate(post(INBOX + "/" + id + "/accept"), recipient).getResponse().getStatus()).isEqualTo(409);
         assertThat(invite(recipientEmail, memberRoleId).getResponse().getStatus()).isEqualTo(201);

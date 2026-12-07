@@ -64,7 +64,7 @@ final class ServerEventCoordinator {
         }
     }
 
-    private func refresh(for content: ServerEvent.Content) {
+    private func refresh(for content: ServerEventDto.Content) {
         switch content {
         case .choreChanged(let id): choresChanged(id)
         case .invitationReceived: invitationsChanged()

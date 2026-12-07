@@ -13,7 +13,7 @@ nonisolated enum APIError: LocalizedError {
     case unauthorized           // 401
     case forbidden              // 403
     case notFound               // 404
-    case conflict               // 409
+    case conflict(String?)      // 409, with the server's explanation when it sends one
     case rateLimited(retryAfter: Int?) // 429
     case serverError(Int)       // 500-599
     case clientError(Int, String?) // 400, 422, etc.
@@ -21,13 +21,14 @@ nonisolated enum APIError: LocalizedError {
     case timeout
 
     static func from(statusCode: Int, data: Data) -> APIError {
-        let message = try? JSONDecoder().decode(ErrorBody.self, from: data).message
+        let body = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+        let message = body?.message ?? body?.detail
 
         switch statusCode {
         case 401: return .unauthorized
         case 403: return .forbidden
         case 404: return .notFound
-        case 409: return .conflict
+        case 409: return .conflict(message)
         case 429: return .rateLimited(retryAfter: nil)
         case 400, 422: return .clientError(statusCode, message)
         case 500...599: return .serverError(statusCode)
@@ -42,7 +43,7 @@ nonisolated enum APIError: LocalizedError {
         case .unauthorized: return "Session expired. Please sign in again."
         case .forbidden: return "You do not have permission."
         case .notFound: return "The requested resource was not found."
-        case .conflict: return "A conflict occurred. Try again."
+        case .conflict(let msg): return msg ?? "A conflict occurred. Try again."
         case .rateLimited: return "Too many requests. Please wait."
         case .serverError(let code): return "Server error (\(code)). Try again later."
         case .clientError(_, let msg): return msg ?? "Something went wrong."
@@ -52,9 +53,6 @@ nonisolated enum APIError: LocalizedError {
     }
 }
 
-nonisolated struct ErrorBody: Decodable {
-    let message: String?
-}
 
 /*import Foundation
 

@@ -3,7 +3,7 @@ import SwiftUI
 /// Full, paged completion history of a single chore.
 struct ChoreDetailHistoryView: View {
     let household: HouseholdResponse?
-    let fetch: (_ page: Int) async throws -> [ChoreHistoryEntry]
+    let fetch: (_ page: Int) async throws -> [ChoreHistoryEntryResponse]
 
     var body: some View {
         PagedList(emptyTitle: "No completions yet", emptySystemImage: "clock", fetch: fetch) { entry in

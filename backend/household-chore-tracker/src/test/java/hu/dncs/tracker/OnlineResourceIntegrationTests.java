@@ -44,7 +44,7 @@ class OnlineResourceIntegrationTests {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].householdId").value(f.household.getHouseholdId().toString()))
                 .andExpect(jsonPath("$[0].members", hasSize(1)))
-                .andExpect(jsonPath("$[0].members[0].householdRole.permissions[*].name", hasItem("CHORE_CREATE")));
+                .andExpect(jsonPath("$[0].members[0].householdRole.permissions", hasItem("CHORE_CREATE")));
         mvc.perform(get("/api/v1/households/" + f.household.getHouseholdId()).with(jwt().jwt(j -> j.subject(other.user.toString()))))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/households/" + f.household.getHouseholdId()).with(jwt().jwt(j -> j.subject(f.user.toString()))))
@@ -55,12 +55,12 @@ class OnlineResourceIntegrationTests {
     void restrictedMembersSeeOnlyTheirOwnMembershipAndRoleWhileInvitersSeeRoleCatalog() throws Exception {
         var f = fixture();
         var secondRole = roles.saveAndFlush(new HouseholdRole(UUID.randomUUID(), f.household.getHouseholdId(), "Other", false));
-        members.saveAndFlush(new HouseholdMember(UUID.randomUUID(), f.household, UUID.randomUUID(), secondRole));
+        members.saveAndFlush(new HouseholdMember(UUID.randomUUID(), f.household, user(), secondRole));
         var path = "/api/v1/households/" + f.household.getHouseholdId();
         mvc.perform(get(path).with(jwt().jwt(j -> j.subject(f.user.toString()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.members", hasSize(1)))
                 .andExpect(jsonPath("$.roles", hasSize(1)));
-        var inviter = UUID.randomUUID();
+        var inviter = user();
         var inviteRole = new HouseholdRole(UUID.randomUUID(), f.household.getHouseholdId(), "Inviter", false);
         inviteRole.getPermissions().add(permissions.findByName(HOUSEHOLD_MEMBER_INVITE).orElseThrow());
         inviteRole = roles.saveAndFlush(inviteRole);
@@ -102,9 +102,13 @@ class OnlineResourceIntegrationTests {
         mvc.perform(get("/api/v1/sync/changes").with(jwt())).andExpect(status().isNotFound());
     }
 
-    private Fixture fixture(HouseholdPermission... grants) {
-        var user = users.saveAndFlush(new hu.dncs.tracker.identity.domain.model.User(
+    private UUID user() {
+        return users.saveAndFlush(new hu.dncs.tracker.identity.domain.model.User(
                 UUID.randomUUID() + "@example.com", "Online", "Test")).getId();
+    }
+
+    private Fixture fixture(HouseholdPermission... grants) {
+        var user = user();
         var household = households.saveAndFlush(new Household(UUID.randomUUID(), "Home", null, user));
         var role = new HouseholdRole(UUID.randomUUID(), household.getHouseholdId(), "Member", false);
         for (var grant : grants) role.getPermissions().add(permissions.findByName(grant).orElseThrow());

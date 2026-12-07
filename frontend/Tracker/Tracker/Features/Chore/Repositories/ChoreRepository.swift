@@ -13,17 +13,17 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
             headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 
-    func summary(choreId: UUID) async throws -> ChoreDetailSummary {
+    func summary(choreId: UUID) async throws -> ChoreSummaryResponse {
         try await apiClient.request(endpoint: "api/v1/chores/\(choreId)/summary")
     }
 
-    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntry] {
+    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] {
         var items = [URLQueryItem(name: "page", value: String(page))]
         if let choreId { items.append(.init(name: "choreId", value: choreId.uuidString)) }
         return try await apiClient.request(endpoint: "api/v1/chores/history", queryItems: items)
     }
 
-    func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatistics {
+    func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatisticsResponse {
         try await apiClient.request(endpoint: "api/v1/households/\(householdId)/chores/statistics",
                                     queryItems: [.init(name: "timeZone", value: timeZone)])
     }
@@ -32,15 +32,13 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/chores/overview")
     }
 
-    private struct StartOccurrenceRequest: Encodable { let version: Int64 }
-
     func get(choreId: UUID) async throws -> ChoreResponse {
         try await apiClient.request(endpoint: "api/v1/chores/\(choreId)")
     }
 
     func startOccurrence(choreId: UUID, version: Int64, idempotencyKey: UUID) async throws -> ChoreResponse {
         try await apiClient.request(endpoint: "api/v1/chores/\(choreId)/occurrences", method: .post,
-                                    body: StartOccurrenceRequest(version: version),
+                                    body: StartChoreOccurrenceRequest(version: version),
                                     headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
     }
 

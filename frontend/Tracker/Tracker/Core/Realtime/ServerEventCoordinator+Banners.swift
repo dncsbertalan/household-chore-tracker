@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Turns server events into banners, with in-place actions where the user can answer right away.
 extension ServerEventCoordinator {
-    func banner(for event: ServerEvent, open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner? {
+    func banner(for event: ServerEventDto, open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner? {
         switch event.content {
         case .choreChanged:
             return nil
@@ -24,8 +24,8 @@ extension ServerEventCoordinator {
         }
     }
 
-    private func banner(_ kind: ServerEvent.Kind, _ activity: ServerEvent.Activity, id: UUID,
-                        open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner {
+    private func banner(_ kind: ServerEventDto.Kind, _ activity: ServerEventDto.Activity, id: UUID,
+                        open: @escaping (AppState.NotificationDestination) -> Void) -> InAppNotifications.Banner? {
         let actor = activity.actorName ?? String(localized: "Someone")
         let subject = activity.subjectName ?? String(localized: "Someone")
         let chore = activity.choreTitle ?? String(localized: "A chore")
@@ -82,6 +82,8 @@ extension ServerEventCoordinator {
             let role = activity.detail ?? ""
             return .init(id: id, title: "Your role changed", message: "\(actor) made you \(role) in \(household).",
                          symbol: "person.badge.key.fill", tint: Theme.Colors.brand, open: openHousehold)
+        case .householdUpdated:
+            return nil
         case .householdDeleted:
             return .init(id: id, title: "Household deleted", message: "\(actor) deleted \(household).",
                          symbol: "trash.fill", tint: Theme.Colors.danger, open: { open(.households) })

@@ -8,5 +8,6 @@ nonisolated struct HouseholdRolesResponse: Decodable, Sendable {
         let canView: Bool
         let canUpdate: Bool
         var canCreate = false
+        var canDelete = false
     }
 }

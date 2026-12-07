@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 @MainActor
 @Observable
 final class CurrentUserViewModel {
-    var user: CurrentUser? { appState.currentUser }
+    var user: CurrentUserResponse? { appState.currentUser }
     private(set) var isLoading = false
     private(set) var isLoggingOut = false
     private(set) var errorMessage: String?

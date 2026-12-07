@@ -48,7 +48,7 @@ private enum DetailExample: String, CaseIterable {
         chore.actions = .init(canCreateOccurrence: self == .idle,
             canComplete: !pending && self != .completed && self != .idle && self != .upcoming,
             canApprove: self == .reviewer, canReject: self == .reviewer)
-        let entry = ChoreHistoryEntry(choreId: id, completionId: UUID(), memberName: me.firstName, householdId: home.id,
+        let entry = ChoreHistoryEntryResponse(choreId: id, completionId: UUID(), memberName: me.firstName, householdId: home.id,
             memberId: me.id, title: chore.title, submittedAt: now.addingTimeInterval(-604800))
         return PreviewChoreRepository(detailFixture: .init(chore: chore, recent: [entry], total: 1),
             detailLoadError: self == .error ? .noInternet : nil, detailLoadDelay: self == .loading ? .seconds(3600) : nil)

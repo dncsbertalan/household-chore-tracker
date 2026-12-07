@@ -16,7 +16,9 @@ nonisolated struct HouseholdResponse: Decodable, Identifiable, Sendable, Hashabl
     let owner: HouseholdMemberResponse
     let me: HouseholdMemberResponse
     let createdAt: Date
-    
+    /// Sent back when editing or deleting the household, so stale changes are rejected.
+    var version: Int64 = 0
+
     var id: UUID { householdId }
 }
 
