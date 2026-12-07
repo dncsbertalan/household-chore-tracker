@@ -95,6 +95,17 @@ final class HouseholdDetailViewModel {
         }
     }
 
+    /// Chores ordered like the Chores tab: overdue first, finished ones last.
+    func sortedChores(now: Date = .now) -> [ChoreResponse] {
+        let order = Dictionary(uniqueKeysWithValues: ChoreSection.allCases.enumerated().map { ($1, $0) })
+        return chores.sorted { lhs, rhs in
+            let left = lhs.section(at: now).flatMap { order[$0] } ?? .max
+            let right = rhs.section(at: now).flatMap { order[$0] } ?? .max
+            if left != right { return left < right }
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+        }
+    }
+
     private func loadHousehold() async {
         guard !isLoading else { return }
         isLoading = true

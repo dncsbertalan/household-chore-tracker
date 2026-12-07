@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Chores tab: chores grouped by urgency, with filters and links to statistics, management and history.
+/// The Chores tab: the current user's chores grouped by urgency, with links to statistics, management and history.
 struct ChoreListView: View {
     @State var viewModel: ChoreListViewModel
     @Environment(AppState.self) private var appState
@@ -47,17 +47,14 @@ struct ChoreListView: View {
             .animation(.default, value: viewModel.chores.map(\.id))
             .overlay {
                 if groups.isEmpty {
-                    ChoreListEmptyState(filter: viewModel.filter, hasChores: !viewModel.chores.isEmpty,
+                    ChoreListEmptyState(hasChores: !viewModel.chores.isEmpty,
                                         isLoading: viewModel.isLoading, hasError: viewModel.errorMessage != nil)
                 }
             }
         }
         .navigationTitle("tab.name.chores")
         .smoothScrollEdges()
-        .toolbar {
-            filterMenu
-            moreMenu
-        }
+        .toolbar { moreMenu }
         .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
         .onChange(of: appState.selectedTab) { _, tab in
             if tab == .chores { Task { await viewModel.load() } }
@@ -83,16 +80,6 @@ struct ChoreListView: View {
             Button("common.ok", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
-        }
-    }
-
-    private var filterMenu: some View {
-        Menu {
-            Picker("Filter", selection: $viewModel.filter) {
-                ForEach(ChoreListViewModel.Filter.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
-            }
-        } label: {
-            Label(LocalizedStringKey(viewModel.filter.rawValue), systemImage: "line.3.horizontal.decrease.circle")
         }
     }
 

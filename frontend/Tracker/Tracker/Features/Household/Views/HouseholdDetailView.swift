@@ -170,16 +170,16 @@ struct HouseholdDetailView: View {
                     .multilineTextAlignment(.center)
                     if permissions.contains(.choreCreate) {
                         Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
-                            .fixedSize()
+                            .controlSize(.large)
                             .padding(.top, Theme.Spacing.xs)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Theme.Spacing.xl)
             }
-            ForEach(sortedChores) { chore in
+            ForEach(viewModel.sortedChores().prefix(ChoreListView.maxChoresPerSection)) { chore in
                 NavigationLink(value: HouseholdRoute.choreDetail(chore.id)) {
                     ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
                 }
@@ -193,28 +193,20 @@ struct HouseholdDetailView: View {
             HStack {
                 Text("Chores")
                 Spacer()
-                if !viewModel.chores.isEmpty {
-                    Button("See all") { appState.selectedTab = .chores }
-                        .font(.subheadline)
-                        .textCase(nil)
+                if viewModel.chores.count > ChoreListView.maxChoresPerSection {
+                    NavigationLink {
+                        HouseholdChoreListView(viewModel: viewModel)
+                    } label: {
+                        Text("See all")
+                    }
+                    .font(.subheadline)
+                    .textCase(nil)
                 }
             }
         } footer: {
             if !viewModel.chores.isEmpty {
                 Text("Most urgent first. Swipe left on a chore, or touch and hold it, to complete, edit or delete it.")
             }
-        }
-    }
-
-    /// Chores ordered like the Chores tab: overdue first, finished ones last.
-    private var sortedChores: [ChoreResponse] {
-        let order = Dictionary(uniqueKeysWithValues: ChoreSection.allCases.enumerated().map { ($1, $0) })
-        let now = Date.now
-        return viewModel.chores.sorted { lhs, rhs in
-            let left = lhs.section(at: now).flatMap { order[$0] } ?? .max
-            let right = rhs.section(at: now).flatMap { order[$0] } ?? .max
-            if left != right { return left < right }
-            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
     }
 }

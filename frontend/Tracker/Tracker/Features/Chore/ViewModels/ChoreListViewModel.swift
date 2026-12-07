@@ -13,29 +13,20 @@ final class ChoreListViewModel {
         let chores: [ChoreResponse]
     }
 
-    enum Filter: String, CaseIterable {
-        case all = "All chores", mine = "Assigned to me", unassigned = "Unassigned", approvals = "Awaiting approval"
-    }
-
-    var filter = Filter.all
     private(set) var acting: Set<UUID> = []
     private(set) var successCount = 0
     @ObservationIgnored private var retryKeys: [UUID: (Int64, UUID)] = [:]
 
+    /// The current user's chores, grouped by urgency. Chores assigned only to others are left out.
     func sections(now: Date, userId: UUID?) -> [(section: ChoreSection, items: [ChoreResponse])] {
         var buckets: [ChoreSection: [ChoreResponse]] = [:]
         let mine = Set(households.flatMap(\.members).filter { $0.userId == userId }.map(\.id))
         for chore in chores {
             guard let section = chore.section(at: now) else { continue }
             let ids = section == .idle ? chore.assignedMemberIds : chore.occurrence?.assignedMemberIds ?? chore.assignedMemberIds
-            switch filter {
-            case .mine where mine.isDisjoint(with: ids) && !chore.assignedMembers.contains(where: {
+            guard !mine.isDisjoint(with: ids) || chore.assignedMembers.contains(where: {
                 $0.userId == userId && ids.contains($0.id)
-            }): continue
-            case .unassigned where !ids.isEmpty: continue
-            case .approvals where section != .approval: continue
-            default: break
-            }
+            }) else { continue }
             buckets[section, default: []].append(chore)
         }
         return ChoreSection.allCases.compactMap { section in
