@@ -29,5 +29,7 @@ struct ChoreFactsRow: View {
                 ChoreFactCard(label: "Completions", symbol: "checklist", color: Theme.Colors.brandSecondary, value: .count(completionCount))
             }
         }
+        // Lets the cards in a row stretch to the tallest one instead of each keeping its own height.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

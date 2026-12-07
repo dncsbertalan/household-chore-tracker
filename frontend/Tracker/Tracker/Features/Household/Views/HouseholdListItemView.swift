@@ -9,6 +9,7 @@ import SwiftUI
 
 struct HouseholdListItemView: View {
     let household: HouseholdSummaryResponse
+    private static let maxAvatars = 5
     
     var body: some View {
         HStack {
@@ -16,21 +17,29 @@ struct HouseholdListItemView: View {
                 HStack {
                     Text(household.name)
                         .font(.title2.bold())
+                        .lineLimit(2)
                     
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 
                 Text("\(household.members.count) members")
                     .font(.subheadline)
                 
+                // A row of every member overflows the card in big households, so only the first few are drawn.
                 HStack {
-                    ForEach(household.members) { member in
+                    ForEach(household.members.prefix(Self.maxAvatars)) { member in
                         AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl, userID: member.userId, size: 32)
+                    }
+                    if household.members.count > Self.maxAvatars {
+                        Text("+\(household.members.count - Self.maxAvatars)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
             
             Image(systemName: "chevron.right")
+                .foregroundStyle(.tertiary)
 
         }
         .padding()

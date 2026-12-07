@@ -23,7 +23,7 @@ struct HouseholdMemberNicknameView: View {
             .disabled(viewModel.isSaving)
             .navigationTitle("Edit nickname")
             .navigationBarTitleDisplayMode(.inline)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .smoothScrollEdges()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Label("Cancel", systemImage: "xmark") }

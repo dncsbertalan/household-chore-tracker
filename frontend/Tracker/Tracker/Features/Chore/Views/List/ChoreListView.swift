@@ -5,12 +5,11 @@ struct ChoreListView: View {
     @State var viewModel: ChoreListViewModel
     @Environment(AppState.self) private var appState
     @Environment(\.container) private var container
-    @State private var showsAllUpcoming = false
     @State private var editing: ChoreResponse?
     @State private var deleting: ChoreResponse?
 
-    /// The upcoming section is long-tailed, so it is collapsed to this many rows until expanded.
-    private let collapsedUpcomingCount = 5
+    /// The most chores a section shows here. Longer sections end in a link to the full section.
+    static let maxChoresPerSection = 5
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { clock in
@@ -18,13 +17,16 @@ struct ChoreListView: View {
             List {
                 ForEach(groups, id: \.section) { group in
                     Section {
-                        let isCollapsed = group.section == .upcoming && !showsAllUpcoming
-                        ForEach(Array(group.items.prefix(isCollapsed ? collapsedUpcomingCount : group.items.count))) { chore in
-                            row(chore, section: group.section)
+                        ForEach(Array(group.items.prefix(Self.maxChoresPerSection))) { chore in
+                            ChoreListRow(chore: chore, section: group.section, viewModel: viewModel,
+                                         editing: $editing, deleting: $deleting)
                         }
-                        if isCollapsed && group.items.count > collapsedUpcomingCount {
-                            Button("Show \(group.items.count - collapsedUpcomingCount) more") {
-                                withAnimation { showsAllUpcoming = true }
+                        if group.items.count > Self.maxChoresPerSection {
+                            NavigationLink {
+                                ChoreSectionListView(viewModel: viewModel, section: group.section)
+                            } label: {
+                                Text("Show \(group.items.count - Self.maxChoresPerSection) more")
+                                    .foregroundStyle(.tint)
                             }
                         }
                     } header: {
@@ -51,6 +53,7 @@ struct ChoreListView: View {
             }
         }
         .navigationTitle("tab.name.chores")
+        .smoothScrollEdges()
         .toolbar {
             filterMenu
             moreMenu
@@ -112,23 +115,6 @@ struct ChoreListView: View {
 
     private var isShowingError: Binding<Bool> {
         Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } })
-    }
-
-    private func row(_ chore: ChoreResponse, section: ChoreSection) -> some View {
-        let permissions = ChoreRowPermissions(chore: chore, permissions: viewModel.permissions(for: chore, userId: appState.currentUserId))
-        return NavigationLink(value: ChoreRoute.detail(chore.id)) {
-            ChoreRow(chore: chore, section: section, householdName: householdName(for: chore),
-                     isActing: viewModel.acting.contains(chore.id))
-        }
-        .choreRowActions(permissions, isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
-                         onQuickAction: { Task { await viewModel.act(on: chore) } },
-                         onEdit: { editing = chore },
-                         onDelete: { deleting = chore })
-    }
-
-    private func householdName(for chore: ChoreResponse) -> String? {
-        guard viewModel.households.count > 1 else { return nil }
-        return viewModel.households.first { $0.id == chore.householdId }?.name
     }
 }
 

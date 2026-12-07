@@ -37,6 +37,7 @@ struct CreateHouseholdInvitationView: View {
             }
             .disabled(viewModel.isInviting)
             .navigationTitle("household.invitation.inviteMember")
+            .smoothScrollEdges()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

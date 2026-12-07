@@ -10,5 +10,6 @@ struct ChoreDetailHistoryView: View {
             ChoreActivityRow(entry: entry, member: household?.members.first { $0.id == entry.memberId })
         }
         .navigationTitle("Completion history")
+        .smoothScrollEdges()
     }
 }

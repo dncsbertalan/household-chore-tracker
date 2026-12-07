@@ -11,6 +11,8 @@ struct ChoreDetailView: View {
     @State private var rejectingCompletionId: UUID?
     @State private var isAssigning = false
     @State private var isShowingHistory = false
+    /// Height of the floating action bar, so the end of the content can scroll out from under it.
+    @State private var actionBarHeight: CGFloat = 0
     private let requestedApproval: UUID?
 
     init(viewModel: ChoreDetailViewModel, requestedApproval: UUID? = nil) {
@@ -24,7 +26,12 @@ struct ChoreDetailView: View {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     let detail = ChoreDetailPresentation(chore: chore, now: context.date)
                     content(detail)
-                        .safeAreaBar(edge: .bottom, spacing: 0) { actionBar(detail) }
+                        .contentMargins(.bottom, actionBarHeight, for: .scrollContent)
+                        .overlay(alignment: .bottom) {
+                            VStack(spacing: 0) { actionBar(detail) }
+                                .frame(maxWidth: .infinity)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionBarHeight = $0 }
+                        }
                         .toolbar { toolbar(detail) }
                 }
             } else if viewModel.isLoading {
@@ -95,6 +102,7 @@ struct ChoreDetailView: View {
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.xxl)
         }
+        .smoothScrollEdges()
     }
 
     private func actionBar(_ detail: ChoreDetailPresentation) -> some View {

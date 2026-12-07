@@ -18,6 +18,7 @@ struct ChoreAssigneePickerView: View {
             }
             .disabled(viewModel.isBusy)
             .navigationTitle("Assign members")
+            .smoothScrollEdges()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -100,7 +100,7 @@ struct HouseholdMemberDetailView: View {
         } message: { Text(viewModel.errorMessage ?? "") }
             .navigationTitle("Member")
             .navigationBarTitleDisplayMode(.inline)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .smoothScrollEdges()
     }
     
     private func loadChores() async {

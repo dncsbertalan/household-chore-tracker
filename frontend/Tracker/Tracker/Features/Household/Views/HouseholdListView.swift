@@ -34,7 +34,7 @@ struct HouseholdListView: View {
         }
         .frame(maxWidth: .infinity)
         .navigationTitle("household.households")
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .overlay {
             if viewModel.isLoadingSummaries && viewModel.householdSummaries.isEmpty {
                 ProgressView()

@@ -11,7 +11,7 @@ struct CreateHouseholdRoleView: View {
             .disabled(!viewModel.canCreate || viewModel.isSaving)
             .navigationTitle("Create role")
             .navigationBarTitleDisplayMode(.inline)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .smoothScrollEdges()
             .navigationBarBackButtonHidden(viewModel.isSaving)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

@@ -38,6 +38,7 @@ struct HouseholdMemberRolePickerView: View {
             }
         }
         .navigationTitle("household.changeRole")
+        .smoothScrollEdges()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

@@ -61,6 +61,7 @@ struct ChoreStatisticsView: View {
             }
         }
         .navigationTitle("Chore statistics")
+        .smoothScrollEdges()
         .task(id: [householdId?.uuidString ?? "", zone.identifier]) { await load(reset: true) }
         .refreshable { await load(reset: false) }
     }

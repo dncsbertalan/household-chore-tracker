@@ -21,6 +21,7 @@ struct HouseholdRoleDetailView: View {
         HouseholdRoleForm(name: $name, permissions: $permissions, isSystemRole: role.isSystemRole)
         .disabled(!viewModel.canEdit(role) || viewModel.isSaving)
         .navigationTitle(role.name)
+        .smoothScrollEdges()
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(viewModel.isSaving)
         .toolbar {

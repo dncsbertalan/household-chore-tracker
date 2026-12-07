@@ -47,7 +47,7 @@ struct HouseholdDetailView: View {
         .listSectionSpacing(Theme.Spacing.xl)
         .animation(.default, value: viewModel.chores.map(\.id))
         .navigationTitle(viewModel.household?.name ?? "household.household")
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .overlay {
             if viewModel.isLoading && viewModel.household == nil { ProgressView() }
         }
@@ -154,18 +154,30 @@ struct HouseholdDetailView: View {
                     Button("Retry") { Task { await viewModel.loadChores() } }
                 }
             } else if viewModel.chores.isEmpty {
-                ContentUnavailableView {
-                    Label("No chores yet", systemImage: "checklist")
-                } description: {
-                    Text(permissions.contains(.choreCreate)
-                         ? "Create one yourself, or describe it and let the assistant fill in the details."
-                         : "Chores created in this household will show up here.")
-                } actions: {
+                // Built by hand: ContentUnavailableView's action button collapses into a tall, empty capsule inside a list row.
+                VStack(spacing: Theme.Spacing.md) {
+                    Image(systemName: "checklist")
+                        .font(.largeTitle)
+                        .foregroundStyle(.secondary)
+                    VStack(spacing: Theme.Spacing.xs) {
+                        Text("No chores yet").font(.headline)
+                        Text(permissions.contains(.choreCreate)
+                             ? "Create one yourself, or describe it and let the assistant fill in the details."
+                             : "Chores created in this household will show up here.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
                     if permissions.contains(.choreCreate) {
                         Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
                             .buttonStyle(.glassProminent)
+                            .buttonBorderShape(.capsule)
+                            .fixedSize()
+                            .padding(.top, Theme.Spacing.xs)
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Theme.Spacing.xl)
             }
             ForEach(sortedChores) { chore in
                 NavigationLink(value: HouseholdRoute.choreDetail(chore.id)) {
