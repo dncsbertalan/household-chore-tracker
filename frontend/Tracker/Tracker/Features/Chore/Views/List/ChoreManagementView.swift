@@ -36,7 +36,9 @@ struct ChoreManagementView: View {
         .overlay {
             if viewModel.chores.isEmpty && !viewModel.isLoading {
                 ContentUnavailableView("No chores yet", systemImage: "checklist",
-                                       description: Text("Tap + to create a chore in one of your households."))
+                                       description: eligibleHouseholds.isEmpty
+                                           ? Text("Chores created in your households will show up here.")
+                                           : Text("Tap + to create a chore in one of your households."))
             }
         }
         .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
@@ -45,6 +47,7 @@ struct ChoreManagementView: View {
                         },
                         onChange: { Task { await viewModel.load() } })
         .navigationTitle("Manage chores")
+        .smoothScrollEdges()
         .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
         .toolbar {
             if !eligibleHouseholds.isEmpty {

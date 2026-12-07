@@ -22,7 +22,7 @@ struct PagedList<Item: Identifiable, Row: View>: View {
             if isLoading {
                 ProgressView()
             } else if hasMore {
-                Button("Load more") { Task { await loadNextPage() } }
+                Button(items.isEmpty ? "Retry" : "Load more") { Task { await loadNextPage() } }
             }
         }
         .overlay {

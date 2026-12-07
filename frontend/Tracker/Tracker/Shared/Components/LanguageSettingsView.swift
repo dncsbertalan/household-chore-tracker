@@ -21,6 +21,7 @@ struct LanguageSettingsView: View {
             }
         }
         .navigationTitle("app.language.selector")
+        .smoothScrollEdges()
     }
 }
 

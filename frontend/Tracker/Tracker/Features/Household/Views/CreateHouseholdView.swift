@@ -19,7 +19,7 @@ struct CreateHouseholdView: View {
         }
         .disabled(viewModel.isCreating)
         .interactiveDismissDisabled(viewModel.isCreating)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .onChange(of: path) { _, path in
             viewModel.step = path.last ?? .name
         }
@@ -65,11 +65,13 @@ struct CreateHouseholdView: View {
                     Spacer()
                 }
                 .navigationTitle("household.create.description")
+                .smoothScrollEdges()
             }
         }
         .padding()
         .disabled(viewModel.isCreating)
         .navigationTitle("household.create")
+        .smoothScrollEdges()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .navigationBarBackButtonHidden(viewModel.isCreating)

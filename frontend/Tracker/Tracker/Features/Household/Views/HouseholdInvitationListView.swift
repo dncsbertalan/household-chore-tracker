@@ -38,7 +38,7 @@ struct HouseholdInvitationListView: View {
         }
         .frame(maxWidth: .infinity)
         .navigationTitle("household.invitations")
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .overlay {
             if viewModel.isLoading && viewModel.householdInvitations.isEmpty {
                 ProgressView()

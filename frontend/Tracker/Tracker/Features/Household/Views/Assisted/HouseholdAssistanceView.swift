@@ -50,7 +50,7 @@ struct HouseholdAssistanceView: View {
         .safeAreaBar(edge: .bottom) { actions }
         .navigationTitle(step == .review ? "Review household" : "")
         .navigationBarTitleDisplayMode(.inline)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { generation?.cancel(); dismiss() } label: { Label("common.cancel", systemImage: "xmark") }

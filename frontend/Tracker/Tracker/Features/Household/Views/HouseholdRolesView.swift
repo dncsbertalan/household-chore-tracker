@@ -24,6 +24,7 @@ struct HouseholdRolesView: View {
             }
         }
         .navigationTitle("Household roles")
+        .smoothScrollEdges()
         .toolbar {
             if viewModel.canCreate {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -34,7 +35,6 @@ struct HouseholdRolesView: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .overlay {
             if viewModel.isLoading && viewModel.roles.isEmpty {
                 ProgressView()

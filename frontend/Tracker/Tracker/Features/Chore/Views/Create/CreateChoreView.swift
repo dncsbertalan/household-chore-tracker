@@ -32,7 +32,7 @@ struct CreateChoreView: View {
         .disabled(viewModel.isCreating)
         .navigationTitle(viewModel.editing == nil ? Text("Create chore") : Text("Edit chore"))
         .navigationBarTitleDisplayMode(.inline)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .smoothScrollEdges()
         .interactiveDismissDisabled(viewModel.isCreating)
         .toolbar {
             if showsCancel {

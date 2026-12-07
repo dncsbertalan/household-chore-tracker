@@ -127,6 +127,7 @@ private struct RoleDraftCard: View {
                     NavigationLink {
                         HouseholdRoleForm(name: $role.name, permissions: $role.permissions)
                             .navigationTitle(role.name)
+                            .smoothScrollEdges()
                             .navigationBarTitleDisplayMode(.inline)
                     } label: {
                         HStack(spacing: Theme.Spacing.xs) {

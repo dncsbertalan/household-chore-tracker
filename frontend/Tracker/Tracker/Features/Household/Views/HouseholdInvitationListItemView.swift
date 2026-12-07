@@ -49,7 +49,7 @@ private extension HouseholdInvitationListItemView {
                             endPoint: .bottomTrailing
                         )
                     )
-                    .frame(width: 50, height: .infinity)
+                    .frame(width: 50, height: 50)
 
                 Image(systemName: "house.fill")
                     .font(.system(size: 20, weight: .semibold))
