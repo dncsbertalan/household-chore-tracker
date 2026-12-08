@@ -44,7 +44,7 @@ struct HouseholdSettingsView: View {
         .listSectionSpacing(Theme.Spacing.xl)
         .navigationTitle("Household settings")
         .navigationBarTitleDisplayMode(.inline)
-        .smoothScrollEdges()
+        .smoothScrollEdges(includingBottom: true)
         .overlay {
             if viewModel.household == nil && viewModel.isLoading { ProgressView() }
         }
@@ -73,16 +73,16 @@ struct HouseholdSettingsView: View {
                     .background(.regularMaterial, in: Capsule())
             }
         }
-        .task(id: container.serverEvents.householdRevision) { await viewModel.load() }
-        .task(id: container.serverEvents.invitationRevision) { await viewModel.load() }
+        .task(id: viewModel.householdToken) { await viewModel.load() }
+        .task(id: viewModel.invitationsToken) { await viewModel.load() }
         .onChange(of: viewModel.household?.version, initial: true) {
             name = viewModel.household?.name ?? ""
             description = viewModel.household?.description ?? ""
         }
         .onChange(of: router.sheet) { old, new in
-            if case .createHouseholdInvitation = old, new == nil { Task { await viewModel.load() } }
+            if case .createHouseholdInvitation = old, new == nil { Task { await viewModel.load(force: true) } }
         }
-        .refreshable { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { action in
             confirmationButton(for: action)
         } message: { action in
@@ -117,15 +117,11 @@ struct HouseholdSettingsView: View {
     private func membersSection(_ household: HouseholdResponse) -> some View {
         Section {
             ForEach(household.members) { member in
-                HStack(spacing: Theme.Spacing.md) {
-                    AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl,
-                               userID: member.userId, size: Theme.AvatarSize.medium)
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        HouseholdMemberNameView(member: member, isCurrentUser: viewModel.isMe(member))
-                        Text(member.householdRole.name).font(.subheadline).foregroundStyle(.secondary)
+                // The same member screen as on the household screen; chore counts are left to that screen.
+                NavigationLink(value: HouseholdRoute.householdMemberDetails(member, isCurrentUser: viewModel.isMe(member))) {
+                    HouseholdMemberRow(member: member, isCurrentUser: viewModel.isMe(member)) {
+                        if viewModel.busy.contains(member.id) { ProgressView() }
                     }
-                    Spacer(minLength: 0)
-                    if viewModel.busy.contains(member.id) { ProgressView() }
                 }
                 .swipeActions(edge: .trailing) {
                     if viewModel.canRemoveMembers && !viewModel.isMe(member) && appState.isOnline {
@@ -164,7 +160,7 @@ struct HouseholdSettingsView: View {
                 }
                 .swipeActions(edge: .trailing) {
                     if appState.isOnline {
-                        Button("Revoke", systemImage: "xmark.circle", role: .destructive) { confirming = .revoke(invitation) }
+                        Button("Revoke", systemImage: "xmark", role: .destructive) { confirming = .revoke(invitation) }
                     }
                 }
             }
@@ -183,14 +179,26 @@ struct HouseholdSettingsView: View {
 
     private var dangerSection: some View {
         Section {
-            Button("Leave household", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { confirming = .leave }
+            dangerButton("Leave household", systemImage: "rectangle.portrait.and.arrow.right") { confirming = .leave }
             if viewModel.canDelete {
-                Button("Delete household", systemImage: "trash", role: .destructive) { confirming = .delete }
+                dangerButton("Delete household", systemImage: "trash") { confirming = .delete }
             }
         } footer: {
             Text("Deleting removes the household with all of its chores and history for every member.")
         }
         .disabled(viewModel.isSaving || !appState.isOnline)
+    }
+
+    /// A destructive list button with a red icon; a list draws button icons in the accent colour otherwise.
+    private func dangerButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: action) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+                    .foregroundStyle(viewModel.isSaving || !appState.isOnline ? Theme.Colors.muted : Theme.Colors.danger)
+            }
+        }
     }
 
     // MARK: Confirmation
@@ -237,6 +245,7 @@ struct HouseholdSettingsView: View {
     private func finish() {
         appState.selectedHouseholdId = appState.selectedHouseholdId == viewModel.householdId ? nil : appState.selectedHouseholdId
         router.popToRoot()
+        container.store.removeHousehold(viewModel.householdId)
         container.serverEvents.householdsChanged()
         container.serverEvents.choresChanged()
     }
@@ -246,6 +255,7 @@ struct HouseholdSettingsView: View {
     NavigationStack {
         HouseholdSettingsView(viewModel: HouseholdSettingsViewModel(
             householdId: PreviewHouseholdRepository.mockedData[0].id,
+            store: DependencyContainer.mock().store,
             repository: PreviewHouseholdRepository(),
             invitationRepository: PreviewHouseholdInvitationRepository()))
     }

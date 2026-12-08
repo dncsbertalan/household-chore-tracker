@@ -38,17 +38,32 @@ struct HouseholdInvitationListView: View {
         }
         .frame(maxWidth: .infinity)
         .navigationTitle("household.invitations")
+        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
         .overlay {
-            if viewModel.isLoading && viewModel.householdInvitations.isEmpty {
-                ProgressView()
+            if viewModel.householdInvitations.isEmpty {
+                if viewModel.loadFailed && !viewModel.isLoading {
+                    ContentUnavailableView {
+                        Label("Unable to load invitations", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text("Check your connection and try again.")
+                    } actions: {
+                        Button("Try again") { Task { await viewModel.load() } }
+                            .buttonStyle(.bordered)
+                    }
+                } else if viewModel.hasLoaded && !viewModel.isLoading {
+                    ContentUnavailableView("No invitations", systemImage: "envelope.open",
+                                           description: Text("When someone invites you to their household, the invitation shows up here."))
+                } else {
+                    ProgressView()
+                }
             }
         }
-        .task(id: container.serverEvents.invitationRevision) {
+        .task(id: viewModel.token) {
             await viewModel.load()
         }
         .refreshable {
-            await viewModel.load()
+            await viewModel.load(force: true)
         }
         .alert("Unable to load invitations", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
@@ -64,7 +79,7 @@ struct HouseholdInvitationListView: View {
 #Preview {
     NavigationStack {
         HouseholdInvitationListView(viewModel: HouseholdInvitationListViewModel(
-            householdInvitationRepository: PreviewHouseholdInvitationRepository()
+            store: .preview(), householdInvitationRepository: PreviewHouseholdInvitationRepository()
         ))
     }
     .environment(HouseholdRouter())

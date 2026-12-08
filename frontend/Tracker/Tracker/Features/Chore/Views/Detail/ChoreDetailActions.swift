@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Floating controls at the bottom of the chore detail screen: the success notice, review status and the primary actions.
-/// It floats over the content instead of reserving a bar in the safe area, so it only takes the space its controls need.
-struct ChoreDetailActionBar: View {
+/// The last part of the chore detail screen: the success notice, review status and the actions the user can take.
+/// It scrolls with the rest of the content, after the recent completions.
+struct ChoreDetailActions: View {
     let detail: ChoreDetailPresentation
     /// The completion a notification asked the user to review, if the screen was opened from one.
     let requestedApproval: UUID?
@@ -33,19 +33,17 @@ struct ChoreDetailActionBar: View {
 
     var body: some View {
         if hasInfo || !actions.isEmpty {
-            VStack(spacing: Theme.Spacing.sm) {
+            VStack(spacing: Theme.Spacing.md) {
                 if hasInfo { info }
                 ForEach(actions, id: \.self) { action in
                     ChoreDetailActionButton(action: action, isRunning: isRunning(action)) { onAction(action) }
                         .disabled(isBusy || !isOnline)
                 }
             }
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.bottom, Theme.Spacing.sm)
         }
     }
 
-    /// Notice and status lines, on glass so they stay readable over the content scrolling underneath.
+    /// Notice and status lines on a card above the buttons.
     private var info: some View {
         VStack(spacing: Theme.Spacing.xs) {
             if let notice {
@@ -60,10 +58,8 @@ struct ChoreDetailActionBar: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.vertical, Theme.Spacing.sm)
         .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.CornerRadius.xl))
+        .cardStyle()
     }
 
     @ViewBuilder private var status: some View {

@@ -1,6 +1,7 @@
 package hu.dncs.tracker.chore.api.web;
 
 import hu.dncs.tracker.chore.api.web.response.ChoreResponse;
+import hu.dncs.tracker.chore.api.web.response.ChoreStatisticsResponse;
 import hu.dncs.tracker.chore.application.usecase.GetChoresUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -25,9 +26,9 @@ class HouseholdChoreController {
     }
 
     @GetMapping("/statistics")
-    GetChoresUseCase.Statistics statistics(@PathVariable UUID householdId,
+    ChoreStatisticsResponse statistics(@PathVariable UUID householdId,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "UTC") String timeZone,
             Authentication authentication) {
-        return getChores.statistics(UUID.fromString(authentication.getName()), householdId, timeZone);
+        return ChoreStatisticsResponse.from(getChores.statistics(UUID.fromString(authentication.getName()), householdId, timeZone));
     }
 }

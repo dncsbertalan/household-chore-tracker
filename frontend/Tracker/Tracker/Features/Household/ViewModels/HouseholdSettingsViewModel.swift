@@ -5,26 +5,34 @@ import Observation
 @Observable
 @MainActor
 final class HouseholdSettingsViewModel {
-    private(set) var household: HouseholdResponse?
-    private(set) var invitations: [HouseholdInvitationResponse] = []
-    private(set) var isLoading = false
     private(set) var isSaving = false
     /// Members and invitations with a request in flight.
     private(set) var busy: Set<UUID> = []
     var errorMessage: String?
 
     @ObservationIgnored let householdId: UUID
+    @ObservationIgnored private let store: DataStore
     @ObservationIgnored private let repository: any HouseholdRepositoryProtocol
     @ObservationIgnored private let invitationRepository: any HouseholdInvitationRepositoryProtocol
     /// One idempotency key per action, reused while the same request is retried.
     @ObservationIgnored private var keys: [String: UUID] = [:]
 
-    init(householdId: UUID, repository: any HouseholdRepositoryProtocol,
+    init(householdId: UUID, store: DataStore, repository: any HouseholdRepositoryProtocol,
          invitationRepository: any HouseholdInvitationRepositoryProtocol) {
         self.householdId = householdId
+        self.store = store
         self.repository = repository
         self.invitationRepository = invitationRepository
     }
+
+    var household: HouseholdResponse? { store.households.value(for: householdId) }
+    private var invitations: [HouseholdInvitationResponse] {
+        canManageInvitations ? store.sentInvitations.value(for: householdId) ?? [] : []
+    }
+    var isLoading: Bool { store.households.isLoading(householdId) }
+    /// Change when the household or its invitations go stale; the screen keys its refresh on them.
+    var householdToken: Int { store.households.token(for: householdId) }
+    var invitationsToken: Int { store.sentInvitations.token(for: householdId) }
 
     private var permissions: [HouseholdPermission] { household?.me.householdRole.permissions ?? [] }
     var canEdit: Bool { permissions.contains(.update) }
@@ -39,18 +47,12 @@ final class HouseholdSettingsViewModel {
 
     func isMe(_ member: HouseholdMemberResponse) -> Bool { member.userId == household?.me.userId }
 
-    func load() async {
-        guard !isLoading else { return }
-        isLoading = true
-        defer { isLoading = false }
+    /// Brings the household and, when the user may manage them, its invitations up to date.
+    func load(force: Bool = false) async {
         do {
-            let response = try await repository.get(householdId: householdId)
-            try Task.checkCancellation()
-            household = response
+            if force { try await store.households.refresh(householdId) } else { try await store.households.ensureFresh(householdId) }
             if canManageInvitations {
-                invitations = try await invitationRepository.getAll(householdId: householdId)
-            } else {
-                invitations = []
+                if force { try await store.sentInvitations.refresh(householdId) } else { try await store.sentInvitations.ensureFresh(householdId) }
             }
         } catch is CancellationError {
         } catch {
@@ -74,8 +76,9 @@ final class HouseholdSettingsViewModel {
                                              description: trimmed.isEmpty ? nil : trimmed, version: household.version)
         let action = "update-\(request.name)-\(request.description ?? "")-\(request.version)"
         return await run(key: action) {
-            self.household = try await self.repository.update(householdId: self.householdId, request: request,
-                                                              idempotencyKey: self.key(for: action))
+            let updated = try await self.repository.update(householdId: self.householdId, request: request,
+                                                           idempotencyKey: self.key(for: action))
+            self.store.households.put(updated, for: self.householdId)
         }
     }
 
@@ -87,7 +90,7 @@ final class HouseholdSettingsViewModel {
             try await self.repository.removeMember(householdId: self.householdId, memberId: member.id,
                                                    version: member.version, idempotencyKey: self.key(for: action))
         }
-        if removed { await load() }
+        if removed { await load(force: true) }
         return removed
     }
 
@@ -99,7 +102,7 @@ final class HouseholdSettingsViewModel {
             try await self.invitationRepository.revoke(householdId: self.householdId, invitationId: invitation.id,
                                                        idempotencyKey: self.key(for: action))
         }
-        if revoked { invitations.removeAll { $0.id == invitation.id } }
+        if revoked { store.sentInvitations.update(householdId) { $0.removeAll { $0.id == invitation.id } } }
         return revoked
     }
 

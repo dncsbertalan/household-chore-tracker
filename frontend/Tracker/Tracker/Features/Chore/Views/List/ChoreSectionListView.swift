@@ -35,9 +35,10 @@ struct ChoreSectionListView: View {
             }
         }
         .navigationTitle(LocalizedStringKey(section.rawValue))
+        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
-        .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
-        .refreshable { await viewModel.load(refreshHouseholds: true) }
+        .task(id: viewModel.token) { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
         .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
                         onDelete: { chore in

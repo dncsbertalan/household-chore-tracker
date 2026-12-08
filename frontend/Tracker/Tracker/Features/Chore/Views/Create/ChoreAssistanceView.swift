@@ -57,7 +57,7 @@ struct ChoreAssistanceView: View {
         .safeAreaBar(edge: .bottom) { actions }
         .navigationTitle("Create with help")
         .navigationBarTitleDisplayMode(.inline)
-        .smoothScrollEdges()
+        .smoothScrollEdges(includingBottom: true)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: { Label("Cancel", systemImage: "xmark") }

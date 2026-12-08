@@ -68,7 +68,7 @@ struct HouseholdMemberRolePickerView: View {
                 }
             }
         }
-        .refreshable { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .alert("Unable to update role", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -87,10 +87,12 @@ struct HouseholdMemberRolePickerView: View {
 }
 
 #Preview {
+    let repository = RolePickerPreviewRepository()
     NavigationStack {
         HouseholdMemberRolePickerView(viewModel: HouseholdMemberDetailViewModel(
             member: PreviewHouseholdRepository.mockedData[0].members[0],
-            repository: RolePickerPreviewRepository()
+            store: .preview(households: repository),
+            repository: repository
         ))
     }
 }

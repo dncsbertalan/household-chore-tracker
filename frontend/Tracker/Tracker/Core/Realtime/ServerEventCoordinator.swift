@@ -7,22 +7,16 @@ final class ServerEventCoordinator {
     private let notifications: InAppNotifications
     let chores: any ChoreRepositoryProtocol
     let invitations: any HouseholdInvitationRepositoryProtocol
-    private(set) var choreRevision = 0
-    private var detailRevisions: [UUID: Int] = [:]
-    private var allDetailsRevision = 0
-
-    func detailRevision(for id: UUID) -> Int { max(detailRevisions[id] ?? 0, allDetailsRevision) }
-
-    private(set) var invitationRevision = 0
-    /// Bumps when membership, roles or households change, so household screens reload.
-    private(set) var householdRevision = 0
+    /// Events and local changes mark the store's entries stale; screens showing them refresh.
+    let store: DataStore
     private let monitor = NWPathMonitor()
     private let transport: WebSocketService
     private var monitoring = false
     private var revision: Int?
 
     init(transport: WebSocketService, notifications: InAppNotifications,
-         chores: any ChoreRepositoryProtocol, invitations: any HouseholdInvitationRepositoryProtocol) {
+         chores: any ChoreRepositoryProtocol, invitations: any HouseholdInvitationRepositoryProtocol, store: DataStore) {
+        self.store = store
         self.transport = transport
         self.notifications = notifications
         self.chores = chores
@@ -43,6 +37,8 @@ final class ServerEventCoordinator {
         if revision != state.sessionRevision || !state.isAuthenticated {
             transport.stop()
             notifications.clear()
+            // Signed out or a different user: nothing cached may leak into the new session.
+            if revision != nil { store.clear() }
             revision = state.sessionRevision
         }
         guard state.isAuthenticated, foreground, state.isOnline else {
@@ -76,14 +72,9 @@ final class ServerEventCoordinator {
         }
     }
 
-    func invitationsChanged() { invitationRevision += 1 }
-    func householdsChanged() { householdRevision += 1 }
-
-    func choresChanged(_ id: UUID? = nil) {
-        choreRevision += 1
-        if let id { detailRevisions[id] = choreRevision }
-        else { allDetailsRevision = choreRevision; detailRevisions.removeAll() }
-    }
+    func invitationsChanged() { store.invitationsChanged() }
+    func householdsChanged() { store.householdsChanged() }
+    func choresChanged(_ id: UUID? = nil) { store.choresChanged(id) }
 
     func foregrounded() {
         choresChanged()

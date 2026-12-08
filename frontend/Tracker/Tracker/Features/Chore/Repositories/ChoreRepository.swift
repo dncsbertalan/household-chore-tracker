@@ -17,9 +17,10 @@ nonisolated struct ChoreRepository: ChoreRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/chores/\(choreId)/summary")
     }
 
-    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] {
+    func history(choreId: UUID?, householdId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] {
         var items = [URLQueryItem(name: "page", value: String(page))]
         if let choreId { items.append(.init(name: "choreId", value: choreId.uuidString)) }
+        if let householdId { items.append(.init(name: "householdId", value: householdId.uuidString)) }
         return try await apiClient.request(endpoint: "api/v1/chores/history", queryItems: items)
     }
 

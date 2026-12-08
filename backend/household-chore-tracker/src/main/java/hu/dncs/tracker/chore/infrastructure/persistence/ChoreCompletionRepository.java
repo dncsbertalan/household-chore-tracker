@@ -22,14 +22,15 @@ public interface ChoreCompletionRepository extends JpaRepository<ChoreCompletion
                 c.householdId, s.completedByHouseholdMemberId, o.title, s.submittedAt,
                 coalesce(member.nickname, concat(profile.firstName, ' ', profile.lastName)), o.dueAt)
         from ChoreCompletion s, ChoreOccurrence o, Chore c, HouseholdMember member, User profile
-        where (:choreId is null or c.choreId = :choreId) and member.householdMemberId = s.completedByHouseholdMemberId and profile.id = member.userId
+        where (:choreId is null or c.choreId = :choreId) and (:householdId is null or c.householdId = :householdId)
+            and member.householdMemberId = s.completedByHouseholdMemberId and profile.id = member.userId
             and s.choreOccurrenceId = o.choreOccurrenceId and o.choreId = c.choreId
             and s.status = hu.dncs.tracker.chore.domain.model.ChoreCompletionStatus.APPROVED
             and exists (select m.householdMemberId from HouseholdMember m where m.userId = :userId
                 and m.removedAt is null and m.household.householdId = c.householdId)
         order by s.submittedAt desc, s.choreCompletionId desc
         """)
-    List<ChoreHistoryEntry> history(UUID userId, UUID choreId, org.springframework.data.domain.Pageable page);
+    List<ChoreHistoryEntry> history(UUID userId, UUID choreId, UUID householdId, org.springframework.data.domain.Pageable page);
 
     @org.springframework.data.jpa.repository.Query("""
         select count(s) from ChoreCompletion s, ChoreOccurrence o

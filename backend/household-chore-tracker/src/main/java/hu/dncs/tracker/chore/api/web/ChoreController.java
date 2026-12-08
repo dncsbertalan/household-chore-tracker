@@ -34,7 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.UUID;
-import hu.dncs.tracker.chore.application.model.ChoreHistoryEntry;
+import hu.dncs.tracker.chore.api.web.response.ChoreHistoryEntryResponse;
+import hu.dncs.tracker.chore.api.web.response.ChoreSummaryResponse;
 
 @RestController
 @RequestMapping("/api/v1/chores")
@@ -100,12 +101,11 @@ class ChoreController {
         return ResponseEntity.noContent().build();
     }
 
-    record DetailSummary(ChoreResponse chore, List<ChoreHistoryEntry> recent, long total) {}
-
     @GetMapping("/{id}/summary")
-    DetailSummary summary(@PathVariable UUID id, Authentication authentication) {
+    ChoreSummaryResponse summary(@PathVariable UUID id, Authentication authentication) {
         var summary = getChore.summary(id, UUID.fromString(authentication.getName()));
-        return new DetailSummary(responses.from(summary.detail()), summary.recent(), summary.total());
+        return new ChoreSummaryResponse(responses.from(summary.detail()), ChoreHistoryEntryResponse.from(summary.recent()),
+                summary.total());
     }
 
     @GetMapping("/{id}")
@@ -134,8 +134,9 @@ class ChoreController {
 
 
     @GetMapping("/history")
-    List<ChoreHistoryEntry> history(
-            @RequestParam(required = false) UUID choreId, @RequestParam(defaultValue = "0") @Min(0) int page, Authentication authentication) {
-        return getChores.history(UUID.fromString(authentication.getName()), choreId, page);
+    List<ChoreHistoryEntryResponse> history(@RequestParam(required = false) UUID choreId,
+            @RequestParam(required = false) UUID householdId, @RequestParam(defaultValue = "0") @Min(0) int page,
+            Authentication authentication) {
+        return ChoreHistoryEntryResponse.from(getChores.history(UUID.fromString(authentication.getName()), choreId, householdId, page));
     }
 }

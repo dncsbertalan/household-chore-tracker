@@ -41,7 +41,7 @@ struct ChoreAssigneesSection: View {
                 .buttonStyle(.plain)
         } else if let householdMember = household?.members.first(where: { $0.id == id }) {
             NavigationLink {
-                HouseholdMemberDetailView(member: householdMember, isCurrentUser: isMe, repository: container.householdRepository)
+                HouseholdMemberDetailView(member: householdMember, isCurrentUser: isMe, store: container.store, repository: container.householdRepository)
             } label: { DisclosureRow { person } }
             .buttonStyle(.plain)
         } else {

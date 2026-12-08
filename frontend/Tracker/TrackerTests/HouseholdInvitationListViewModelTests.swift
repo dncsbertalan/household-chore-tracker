@@ -6,12 +6,13 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
     func testHouseholdListReflectsResponsesAfterReload() async {
         let invitations = ControlledInvitationRepository(forgetsResponded: true)
         let households = CountingHouseholdRepository()
-        let list = HouseholdsViewModel(householdRepository: households, householdInvitationRepository: invitations)
+        let store = DataStore.preview(households: households, invitations: invitations)
+        let list = HouseholdsViewModel(store: store)
         await list.load()
         XCTAssertEqual(list.householdInvitations.count, 2)
         XCTAssertTrue(list.householdSummaries.isEmpty)
         // The inbox is its own screen; the household list reloads when the server reports a change.
-        let inbox = HouseholdInvitationListViewModel(householdInvitationRepository: invitations)
+        let inbox = HouseholdInvitationListViewModel(store: store, householdInvitationRepository: invitations)
         await inbox.load()
         let first = inbox.householdInvitations[0]
         let second = inbox.householdInvitations[1]
@@ -21,6 +22,9 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
         await households.addHousehold()
         await invitations.complete(first.id)
         await accept.value
+        // Answering an invitation updates the shared inbox at once; the new household arrives with the server's event.
+        XCTAssertEqual(list.householdInvitations.map(\.id), [second.id])
+        store.householdsChanged()
         await list.load()
         XCTAssertEqual(list.householdInvitations.map(\.id), [second.id])
         XCTAssertEqual(list.householdSummaries.count, 1)
@@ -29,6 +33,7 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
         await invitations.waitForRequests(2)
         await invitations.complete(second.id)
         await decline.value
+        store.invitationsChanged()
         await list.loadInvitations()
         XCTAssertTrue(list.householdInvitations.isEmpty)
         XCTAssertTrue(inbox.householdInvitations.isEmpty)
@@ -39,7 +44,8 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
 
     func testRequestsAreIndependentAndDuplicateActionsAreIgnored() async {
         let repository = ControlledInvitationRepository()
-        let viewModel = HouseholdInvitationListViewModel(householdInvitationRepository: repository)
+        let viewModel = HouseholdInvitationListViewModel(store: .preview(invitations: repository),
+                                                         householdInvitationRepository: repository)
         await viewModel.load()
         let first = viewModel.householdInvitations[0]
         let second = viewModel.householdInvitations[1]
@@ -74,7 +80,7 @@ final class HouseholdInvitationListViewModelTests: XCTestCase {
         await retry.value
         XCTAssertTrue(viewModel.householdInvitations.isEmpty)
         // A stale inbox response must not reintroduce completed invitations.
-        await viewModel.load()
+        await viewModel.load(force: true)
         XCTAssertTrue(viewModel.householdInvitations.isEmpty)
     }
 }

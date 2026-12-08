@@ -47,8 +47,9 @@ struct ChoreManagementView: View {
                         },
                         onChange: { Task { await viewModel.load() } })
         .navigationTitle("Manage chores")
+        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
-        .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
+        .task(id: viewModel.token) { await viewModel.load() }
         .toolbar {
             if !eligibleHouseholds.isEmpty {
                 Menu {

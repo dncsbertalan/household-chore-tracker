@@ -1,6 +1,6 @@
 package hu.dncs.tracker.household.api.web;
 
-import hu.dncs.tracker.household.application.suggest.HouseholdSuggestion;
+import hu.dncs.tracker.household.api.web.response.HouseholdSuggestionResponse;
 import hu.dncs.tracker.household.application.suggest.HouseholdSuggestionQuery;
 import hu.dncs.tracker.household.application.suggest.HouseholdSuggestionQuery.*;
 import hu.dncs.tracker.household.application.suggest.SuggestHouseholdUseCase;
@@ -28,9 +28,9 @@ class HouseholdSuggestionController {
 
     @PostMapping
     @Idempotent("household.suggest")
-    HouseholdSuggestion suggest(@CurrentUserId UUID userId, @Valid @RequestBody Request request) {
-        return suggest.execute(userId, new HouseholdSuggestionQuery(request.situation(), request.peopleCount(),
+    HouseholdSuggestionResponse suggest(@CurrentUserId UUID userId, @Valid @RequestBody Request request) {
+        return HouseholdSuggestionResponse.from(suggest.execute(userId, new HouseholdSuggestionQuery(request.situation(), request.peopleCount(),
                 request.kids() == null ? Set.of() : request.kids(), request.pets() == null ? Set.of() : request.pets(),
-                request.home(), request.focus() == null ? Set.of() : request.focus(), request.notes(), request.language()));
+                request.home(), request.focus() == null ? Set.of() : request.focus(), request.notes(), request.language())));
     }
 }

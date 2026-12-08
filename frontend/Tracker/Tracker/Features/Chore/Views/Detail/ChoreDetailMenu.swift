@@ -21,7 +21,7 @@ struct ChoreDetailMenu: View {
             if hasHistory { Button("Completion history", systemImage: "clock", action: onShowHistory) }
             if canDelete { Button("Delete chore", systemImage: "trash", role: .destructive, action: onDelete) }
         } label: {
-            Label("More", systemImage: "ellipsis.circle")
+            Label("More", systemImage: "ellipsis")
         }
     }
 }

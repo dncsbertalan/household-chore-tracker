@@ -157,6 +157,12 @@ class ChoreCompletionIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4));
         mvc.perform(get("/api/v1/chores/history").param("choreId", UUID.randomUUID().toString()).with(auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/v1/chores/history").param("householdId", f.household.toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].householdId").value(f.household.toString()))
+                .andExpect(jsonPath("$[0].memberName").isNotEmpty());
+        mvc.perform(get("/api/v1/chores/history").param("householdId", UUID.randomUUID().toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
     }
 
     @Test void statisticsCountOnlyFinalizedWorkInTheSelectedHousehold() throws Exception {
@@ -168,7 +174,11 @@ class ChoreCompletionIntegrationTests {
         mvc.perform(get(path).param("timeZone", "Europe/Budapest").with(auth)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.buckets[0].weekIndex").value(7))
                 .andExpect(jsonPath("$.buckets[0].undated").value(1))
-                .andExpect(jsonPath("$.buckets[0].onTime").value(0));
+                .andExpect(jsonPath("$.buckets[0].onTime").value(0))
+                .andExpect(jsonPath("$.buckets[0].late").value(0))
+                .andExpect(jsonPath("$.buckets[0].choreId").value(f.id.toString()))
+                .andExpect(jsonPath("$.buckets[0].title").isString())
+                .andExpect(jsonPath("$.firstWeek").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}")));
         mvc.perform(get(path).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString())))).andExpect(status().isForbidden());
     }
 

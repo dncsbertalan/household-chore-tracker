@@ -4,8 +4,11 @@ import Observation
 @Observable
 @MainActor
 final class ChoreListViewModel {
-    private(set) var chores: [ChoreResponse] = []
-    private(set) var households: [HouseholdSummaryResponse] = []
+    var chores: [ChoreResponse] { store.choreOverview.value(for: .all) ?? [] }
+    var households: [HouseholdSummaryResponse] { store.householdSummaries.value(for: .all) ?? [] }
+    var isLoading: Bool { store.choreOverview.isLoading(.all) }
+    /// Changes when the user's chores go stale; the Chores tab keys its refresh on it.
+    var token: Int { store.choreOverview.token(for: .all) }
 
     struct HouseholdGroup: Identifiable {
         let id: UUID
@@ -54,9 +57,7 @@ final class ChoreListViewModel {
                 let request = ChoreActionRequest(version: chore.version, occurrenceVersion: occurrence.version, completionVersion: nil)
                 result = try await repository.perform(choreId: chore.id, action: .complete(occurrence.id), request: request, idempotencyKey: key)
             } else { return }
-            if let index = chores.firstIndex(where: { $0.id == chore.id }), result.version >= chores[index].version {
-                chores[index] = result
-            }
+            store.apply(result)
             retryKeys[chore.id] = nil
             successCount += 1
         } catch { errorMessage = error.localizedDescription }
@@ -70,7 +71,7 @@ final class ChoreListViewModel {
         retryKeys[chore.id] = (chore.version, key)
         do {
             try await repository.delete(choreId: chore.id, version: chore.version, idempotencyKey: key)
-            chores.removeAll { $0.id == chore.id }
+            store.removeChore(chore.id)
             retryKeys[chore.id] = nil
             successCount += 1
             return true
@@ -86,9 +87,9 @@ final class ChoreListViewModel {
             .members.first { $0.userId == userId }?.householdRole.permissions ?? []
     }
 
-    func household(_ id: UUID) async throws -> HouseholdResponse { try await householdRepository.get(householdId: id) }
+    func household(_ id: UUID) async throws -> HouseholdResponse { try await store.households.ensureFresh(id) }
 
-    func history(page: Int) async throws -> [ChoreHistoryEntryResponse] { try await repository.history(choreId: nil, page: page) }
+    func history(page: Int) async throws -> [ChoreHistoryEntryResponse] { try await repository.history(choreId: nil, householdId: nil, page: page) }
 
     var groups: [HouseholdGroup] {
         let names = Dictionary(households.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -100,45 +101,30 @@ final class ChoreListViewModel {
         }
     }
 
-    private(set) var isLoading = false
     var errorMessage: String?
     @ObservationIgnored private let repository: any ChoreRepositoryProtocol
+    @ObservationIgnored private let store: DataStore
 
-    @ObservationIgnored private let householdRepository: any HouseholdRepositoryProtocol
-
-    init(repository: any ChoreRepositoryProtocol, householdRepository: any HouseholdRepositoryProtocol) {
-        self.householdRepository = householdRepository
+    init(store: DataStore, repository: any ChoreRepositoryProtocol) {
+        self.store = store
         self.repository = repository
     }
 
-    @ObservationIgnored private var currentLoad = UUID()
-    private var lastRevision: Int?
-
-    func load(revision: Int? = nil, refreshHouseholds: Bool = false) async {
-        if let revision, revision == lastRevision { return }
-        let request = UUID()
-        currentLoad = request
-        isLoading = true
+    /// Brings the user's chores and households up to date. `force` skips the cache, for pull to refresh.
+    func load(force: Bool = false) async {
         errorMessage = nil
-        defer { if currentLoad == request { isLoading = false } }
+        // Households only label and permit chores here, so a failure there doesn't block the list.
+        async let summaries: Void = loadHouseholds(force: force)
         do {
-            async let choreResponse = repository.overview()
-            let needsHouseholds = households.isEmpty || refreshHouseholds
-            async let householdResponse = needsHouseholds ? try? householdRepository.getSummaries() : households
-            let (response, summaries) = try await (choreResponse, householdResponse)
-            try Task.checkCancellation()
-            guard currentLoad == request else { return }
-            let existing = Dictionary(uniqueKeysWithValues: chores.map { ($0.id, $0) })
-            chores = response.map { item in
-                if let cached = existing[item.id], cached.version > item.version { return cached }
-                return item
-            }
-            if let summaries { households = summaries }
-            if let revision { lastRevision = revision }
+            if force { try await store.choreOverview.refresh(.all) } else { try await store.choreOverview.ensureFresh(.all) }
         } catch is CancellationError {
         } catch {
-            guard currentLoad == request, !Task.isCancelled else { return }
-            errorMessage = error.localizedDescription
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
+        await summaries
+    }
+
+    private func loadHouseholds(force: Bool) async {
+        if force { _ = try? await store.householdSummaries.refresh(.all) } else { _ = try? await store.householdSummaries.ensureFresh(.all) }
     }
 }

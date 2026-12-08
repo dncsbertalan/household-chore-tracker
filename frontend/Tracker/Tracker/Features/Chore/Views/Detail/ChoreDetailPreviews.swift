@@ -61,7 +61,7 @@ private struct DetailPreviewGallery: View {
 
     var body: some View {
         NavigationStack {
-            ChoreDetailView(viewModel: .init(choreId: UUID(), repository: example.repository, householdRepository: PreviewHouseholdRepository()))
+            ChoreDetailView(viewModel: .init(choreId: UUID(), store: .preview(chores: example.repository), repository: example.repository))
                 .id(example)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {

@@ -7,17 +7,15 @@ struct ChoreTabView: View {
 
     var body: some View {
         NavigationStack(path: $router.path) {
-            ChoreListView(viewModel: ChoreListViewModel(repository: container.choreRepository, householdRepository: container.householdRepository))
+            ChoreListView(viewModel: ChoreListViewModel(store: container.store, repository: container.choreRepository))
                 .navigationDestination(for: ChoreRoute.self) { route in
                     switch route {
                     case .notification(let choreId, let approval, let request):
-                        ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId,
-                            repository: container.choreRepository, householdRepository: container.householdRepository),
+                        ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId, store: container.store, repository: container.choreRepository),
                                         requestedApproval: approval)
                             .id(request)
                     case .detail(let choreId):
-                        ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId,
-                            repository: container.choreRepository, householdRepository: container.householdRepository))
+                        ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId, store: container.store, repository: container.choreRepository))
                     }
                 }
         }

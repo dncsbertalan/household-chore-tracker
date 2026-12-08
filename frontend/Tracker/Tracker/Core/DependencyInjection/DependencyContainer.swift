@@ -16,6 +16,8 @@ final class DependencyContainer {
     let choreRepository: any ChoreRepositoryProtocol
     let notifications = InAppNotifications()
     let serverEvents: ServerEventCoordinator
+    /// Shared copy of fetched households, chores and invitations.
+    let store: DataStore
     let avatarImages: AvatarImageCache
     let apiClient: APIClient
     let householdRepository: any HouseholdRepositoryProtocol
@@ -64,8 +66,11 @@ final class DependencyContainer {
 
         self.currentUserRepository = currentUserRepository
             ?? CurrentUserRepository(apiClient: resolvedAPIClient)
+        self.store = DataStore(households: self.householdRepository, chores: self.choreRepository,
+                               invitations: self.householdInvitationRepository, roles: self.householdRoleRepository)
         self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications,
-                                                   chores: self.choreRepository, invitations: self.householdInvitationRepository)
+                                                   chores: self.choreRepository, invitations: self.householdInvitationRepository,
+                                                   store: self.store)
     }
 
     // MARK: - Mock

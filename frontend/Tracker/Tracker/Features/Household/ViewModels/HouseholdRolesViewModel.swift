@@ -4,22 +4,27 @@ import Observation
 @Observable
 @MainActor
 final class HouseholdRolesViewModel {
-    private(set) var response: HouseholdRolesResponse?
-    private(set) var isLoading = false
     private(set) var isSaving = false
     var errorMessage: String?
 
     @ObservationIgnored
     private let repository: any HouseholdRoleRepositoryProtocol
+    @ObservationIgnored private let store: DataStore
     
     @ObservationIgnored private let householdId: UUID
     @ObservationIgnored private var keys: [String: UUID] = [:]
 
-    init(householdId: UUID, repository: any HouseholdRoleRepositoryProtocol) {
+    init(householdId: UUID, store: DataStore, repository: any HouseholdRoleRepositoryProtocol) {
         self.householdId = householdId
+        self.store = store
         self.repository = repository
     }
     
+    private var response: HouseholdRolesResponse? { store.roles.value(for: householdId) }
+    var isLoading: Bool { store.roles.isLoading(householdId) }
+    /// Changes when the roles go stale; the screen keys its refresh on it.
+    var token: Int { store.roles.token(for: householdId) }
+
     var roles: [HouseholdRoleResponse] { response?.household.roles ?? [] }
     
     func canEdit(_ role: HouseholdRoleResponse) -> Bool {
@@ -33,22 +38,21 @@ final class HouseholdRolesViewModel {
             && !roles.contains { $0.id != role.id && $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == trimmed.lowercased() }
     }
     
-    func load() async {
-        guard !isLoading, !isSaving else { return }
-        
-        isLoading = true
+    func load(force: Bool = false) async {
+        guard !isSaving else { return }
         errorMessage = nil
-        
-        defer { isLoading = false }
-        
         do {
-            let result = try await repository.get(householdId: householdId)
-            try Task.checkCancellation()
-            response = result
+            if force { try await store.roles.refresh(householdId) } else { try await store.roles.ensureFresh(householdId) }
         } catch is CancellationError {
         } catch { errorMessage = error.localizedDescription }
     }
-    
+
+    /// Stores a roles change. Permissions decide what members may do with chores, so those go stale.
+    private func apply(_ result: HouseholdRolesResponse) {
+        store.apply(result)
+        store.choresChanged()
+    }
+
     func save(_ role: HouseholdRoleResponse, name: String, permissions: Set<HouseholdPermission>) async -> Bool {
         guard canSave(role, name: name, permissions: permissions) else { return false }
         
@@ -64,7 +68,7 @@ final class HouseholdRolesViewModel {
             let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
             let signature = role.id.uuidString + (try encoder.encode(request)).base64EncodedString()
             let key = keys[signature] ?? UUID(); keys[signature] = key
-            response = try await repository.update(householdId: householdId, roleId: role.id, request: request, idempotencyKey: key)
+            apply(try await repository.update(householdId: householdId, roleId: role.id, request: request, idempotencyKey: key))
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -91,7 +95,7 @@ final class HouseholdRolesViewModel {
         let signature = "delete:\(role.id):\(role.version)"
         let key = keys[signature] ?? UUID(); keys[signature] = key
         do {
-            response = try await repository.delete(householdId: householdId, roleId: role.id, version: role.version, idempotencyKey: key)
+            apply(try await repository.delete(householdId: householdId, roleId: role.id, version: role.version, idempotencyKey: key))
             keys[signature] = nil
             return true
         } catch APIError.conflict {
@@ -117,7 +121,7 @@ final class HouseholdRolesViewModel {
             let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
             let signature = "create:" + (try encoder.encode(request)).base64EncodedString()
             let key = keys[signature] ?? UUID(); keys[signature] = key
-            response = try await repository.create(householdId: householdId, request: request, idempotencyKey: key)
+            apply(try await repository.create(householdId: householdId, request: request, idempotencyKey: key))
             return true
         } catch { errorMessage = error.localizedDescription; return false }
     }
