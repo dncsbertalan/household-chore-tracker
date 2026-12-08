@@ -60,14 +60,7 @@ struct HouseholdDetailView: View {
                     Menu {
                         if let household = viewModel.household {
                             Button("Create manually", systemImage: "square.and.pencil") { router.present(.createChore(household: household)) }
-                            // Inside a list row the icon takes the tint, the same blue as the button, so it is set explicitly.
-                Button { router.present(.assistedChore(household: household)) } label: {
-                    Label {
-                        Text("Create with help")
-                    } icon: {
-                        Image(systemName: "sparkles").foregroundStyle(.white)
-                    }
-                }
+                            Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
                         }
                     } label: {
                         Label("Create chore", systemImage: "plus")
