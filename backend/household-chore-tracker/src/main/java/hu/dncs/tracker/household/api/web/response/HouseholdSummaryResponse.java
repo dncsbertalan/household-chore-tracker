@@ -11,13 +11,15 @@ public record HouseholdSummaryResponse(
         UUID householdId,
         String name,
         String description,
-        List<HouseholdMemberResponse> members
+        List<HouseholdMemberResponse> members,
+        String imageUrl
 ) {
     public static HouseholdSummaryResponse from(HouseholdDetails details, Map<UUID, UserInfo> users) {
         var household = details.household();
         return new HouseholdSummaryResponse(household.getHouseholdId(), household.getName(), household.getDescription(),
                 details.members().stream()
                         .map(member -> HouseholdMemberResponse.from(member, users.get(member.getUserId())))
-                        .toList());
+                        .toList(),
+                household.getImageUrl());
     }
 }

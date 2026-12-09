@@ -82,6 +82,17 @@ final class HouseholdSettingsViewModel {
         }
     }
 
+    /// Saves a new picture, already prepared by `PictureJPEG`. Throws so the picture sheet can show the error.
+    func changeImage(_ jpeg: Data) async throws {
+        guard canEdit else { return }
+        store.households.put(try await repository.updateImage(householdId: householdId, jpeg: jpeg), for: householdId)
+    }
+
+    func removeImage() async throws {
+        guard canEdit else { return }
+        store.households.put(try await repository.removeImage(householdId: householdId), for: householdId)
+    }
+
     func remove(_ member: HouseholdMemberResponse) async -> Bool {
         guard canRemoveMembers, !isMe(member), busy.insert(member.id).inserted else { return false }
         defer { busy.remove(member.id) }

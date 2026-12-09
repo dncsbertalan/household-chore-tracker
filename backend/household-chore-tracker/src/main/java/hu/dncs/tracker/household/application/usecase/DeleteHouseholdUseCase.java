@@ -7,6 +7,7 @@ import hu.dncs.tracker.household.infrastructure.persistence.HouseholdDeletionRep
 import hu.dncs.tracker.idempotency.application.HouseholdReceiptRedaction;
 import hu.dncs.tracker.household.api.event.HouseholdActivity;
 import hu.dncs.tracker.household.infrastructure.persistence.HouseholdMemberRepository;
+import hu.dncs.tracker.image.LocalImageStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class DeleteHouseholdUseCase {
     private final HouseholdReceiptRedaction receipts;
     private final HouseholdMemberRepository members;
     private final ApplicationEventPublisher events;
+    private final LocalImageStore images;
 
     @Transactional
     public void execute(UUID householdId, Long version, boolean confirmed, UUID userId) {
@@ -36,6 +38,7 @@ public class DeleteHouseholdUseCase {
             throw new HouseholdDeletionException(STALE, "The household has changed. Reload it and confirm deletion again.");
         }
         var recipients = members.otherActiveUserIds(householdId, userId);
+        images.replaceOnCommit(null, household.getImageUrl());
         receipts.redact(householdId);
         deletion.deleteData(householdId);
         events.publishEvent(new HouseholdActivity(HouseholdActivity.Kind.DELETED, householdId, household.getName(),

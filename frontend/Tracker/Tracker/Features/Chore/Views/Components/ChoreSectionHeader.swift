@@ -22,12 +22,9 @@ extension ChoreSection {
     /// One line explaining what the section means, shown under it. Sections whose name says it all have none.
     var hint: LocalizedStringKey? {
         switch self {
-        case .overdue: "These are past their due time. Finish them as soon as you can."
         case .approval: "Someone finished these. An approver needs to review them before they count."
-        case .inProgress: "Started, but not finished yet."
-        case .anytime: "No deadline. Do them whenever it suits you."
         case .idle: "On-demand chores. Start one when it's needed."
-        case .today, .upcoming: nil
+        case .overdue, .inProgress, .anytime, .today, .upcoming: nil
         }
     }
 }

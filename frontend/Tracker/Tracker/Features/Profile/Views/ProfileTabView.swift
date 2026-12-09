@@ -32,6 +32,10 @@ struct ProfileTabView: View {
             LanguageSettingsView()
         case .main:
             ProfileView()
+        #if DEBUG
+        case .developer:
+            DeveloperView()
+        #endif
         }
     }
     

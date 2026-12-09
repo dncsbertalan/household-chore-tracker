@@ -15,8 +15,6 @@ struct ChoreApprovalSection: View {
         } footer: {
             if requiredApprovals > maxApprovals {
                 Text("Too few eligible reviewers for this assignment.").foregroundStyle(Theme.Colors.danger)
-            } else {
-                Text("The amount of approvals needed for this task to be completed.")
             }
         }
     }

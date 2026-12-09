@@ -10,6 +10,7 @@ import Foundation
 struct PreviewCurrentUserRepository: CurrentUserRepositoryProtocol {
 
     func uploadProfileImage(_ data: Data) async throws -> CurrentUserResponse { try await getCurrentUser() }
+    func removeProfileImage() async throws -> CurrentUserResponse { try await getCurrentUser() }
 
     func getCurrentUser() async throws -> CurrentUserResponse {
         CurrentUserResponse(

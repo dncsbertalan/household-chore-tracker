@@ -23,6 +23,10 @@ public class Household {
     @Column(name = "description", length = 500)
     private String description;
 
+    /** An optional picture, made by {@code LocalImageStore.url}. */
+    @Column(name = "image_url", length = 128)
+    private String imageUrl;
+
     @Column(name = "owner_user_id", nullable = false)
     private UUID ownerUserId;
 
@@ -100,6 +104,11 @@ public class Household {
         validateDescription(nextDescription);
         this.name = nextName;
         this.description = nextDescription.isEmpty() ? null : nextDescription;
+        this.updatedAt = Instant.now();
+    }
+
+    public void changeImage(String url) {
+        this.imageUrl = url;
         this.updatedAt = Instant.now();
     }
 

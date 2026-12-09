@@ -2,7 +2,10 @@ package hu.dncs.tracker.image;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
@@ -16,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class LocalImageStore {
     private final Path directory;
 
@@ -29,6 +33,40 @@ public class LocalImageStore {
 
     public Path file(UUID id) {
         return directory.resolve(id + ".jpg");
+    }
+
+    /** The image id in a URL made by {@link #url(UUID)}, or null for anything else. */
+    public static UUID id(String url) {
+        if (url == null || !url.startsWith("/api/v1/images/")) return null;
+        try {
+            return UUID.fromString(url.substring(url.lastIndexOf('/') + 1));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Ties image files to the current transaction: {@code added} is deleted if it rolls back, the image behind
+     * {@code replacedUrl} once it commits. Either may be null.
+     */
+    public void replaceOnCommit(UUID added, String replacedUrl) {
+        var replaced = id(replacedUrl);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) delete(added);
+                if (status == STATUS_COMMITTED) delete(replaced);
+            }
+        });
+    }
+
+    private void delete(UUID id) {
+        if (id == null) return;
+        try {
+            Files.deleteIfExists(file(id));
+        } catch (IOException e) {
+            log.warn("Unable to remove unused image {}", id, e);
+        }
     }
 
     public UUID save(InputStream source) throws IOException {

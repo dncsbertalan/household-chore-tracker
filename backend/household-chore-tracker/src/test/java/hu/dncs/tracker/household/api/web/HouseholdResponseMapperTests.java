@@ -86,8 +86,9 @@ class HouseholdResponseMapperTests {
         assertThat(result.stream().map(h -> h.members().getFirst().email()).toList())
                 .containsExactly(ada.email(), grace.email(), ada.email());
         var node = json.readTree(json.writeValueAsString(result.getFirst()));
-        assertThat(node.size()).isEqualTo(4);
+        assertThat(node.size()).isEqualTo(5);
         assertThat(node.has("members")).isTrue();
+        assertThat(node.has("imageUrl")).isTrue();
         verify(users).findUserInfoByIds(List.of(ada.userId(), grace.userId()));
         verifyNoMoreInteractions(users);
     }

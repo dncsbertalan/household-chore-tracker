@@ -1,7 +1,11 @@
 package hu.dncs.tracker.household.api.web;
 
 import hu.dncs.tracker.household.application.usecase.GetHouseholdsUseCase;
+import hu.dncs.tracker.household.application.usecase.UpdateHouseholdImageUseCase;
 import hu.dncs.tracker.household.application.usecase.UpdateHouseholdUseCase;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import hu.dncs.tracker.household.api.web.request.UpdateHouseholdRequest;
 import org.springframework.web.bind.annotation.PutMapping;
 import hu.dncs.tracker.household.application.usecase.DeleteHouseholdUseCase;
@@ -41,11 +45,27 @@ class HouseholdController {
     private final GetHouseholdsUseCase getHouseholdsUseCase;
     private final DeleteHouseholdUseCase deleteHouseholdUseCase;
     private final UpdateHouseholdUseCase updateHouseholdUseCase;
+    private final UpdateHouseholdImageUseCase updateHouseholdImageUseCase;
 
     @PutMapping("/{id}")
     @Idempotent("household.update")
     HouseholdResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateHouseholdRequest request, Authentication authentication) {
         return householdResponseMapper.from(updateHouseholdUseCase.execute(id, request.toCommand(), UUID.fromString(authentication.getName())), UUID.fromString(authentication.getName()));
+    }
+
+    @PutMapping(value = "/{id}/image", consumes = "multipart/form-data")
+    HouseholdResponse updateImage(@PathVariable UUID id, @RequestPart MultipartFile image, Authentication authentication)
+            throws IOException {
+        var userId = UUID.fromString(authentication.getName());
+        try (var input = image.getInputStream()) {
+            return householdResponseMapper.from(updateHouseholdImageUseCase.execute(id, input, userId), userId);
+        }
+    }
+
+    @DeleteMapping("/{id}/image")
+    HouseholdResponse removeImage(@PathVariable UUID id, Authentication authentication) {
+        var userId = UUID.fromString(authentication.getName());
+        return householdResponseMapper.from(updateHouseholdImageUseCase.remove(id, userId), userId);
     }
 
     @DeleteMapping("/{id}")

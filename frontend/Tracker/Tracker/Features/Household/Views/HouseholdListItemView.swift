@@ -20,7 +20,8 @@ struct HouseholdListItemView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.sm) {
+            HStack(spacing: Theme.Spacing.md) {
+                HouseholdPicture(imageURL: household.imageUrl, size: Theme.Size.rowTile + Theme.Spacing.sm)
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(household.name)
                         .font(.title3.weight(.semibold))

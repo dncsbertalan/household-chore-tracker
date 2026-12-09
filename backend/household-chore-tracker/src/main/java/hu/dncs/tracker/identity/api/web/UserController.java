@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +32,11 @@ class UserController {
         try (var input = image.getInputStream()) {
             return CurrentUserResponse.from(updateProfileImage.execute(userId, input));
         }
+    }
+
+    @DeleteMapping("/me/profile-image")
+    CurrentUserResponse removeImage(@CurrentUserId UUID userId) {
+        return CurrentUserResponse.from(updateProfileImage.remove(userId));
     }
 
     @GetMapping("/me")

@@ -138,6 +138,8 @@ private actor CountingHouseholdRepository: HouseholdRepositoryProtocol {
     func delete(householdId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
     func removeMember(householdId: UUID, memberId: UUID, version: Int64, idempotencyKey: UUID) async throws {}
     func leave(householdId: UUID, idempotencyKey: UUID) async throws {}
+    func updateImage(householdId: UUID, jpeg: Data) async throws -> HouseholdResponse { try await get(householdId: householdId) }
+    func removeImage(householdId: UUID) async throws -> HouseholdResponse { try await get(householdId: householdId) }
     func assignRole(householdId: UUID, memberId: UUID, request: AssignHouseholdRoleRequest, idempotencyKey: UUID) async throws -> HouseholdResponse {
         try await get(householdId: householdId)
     }

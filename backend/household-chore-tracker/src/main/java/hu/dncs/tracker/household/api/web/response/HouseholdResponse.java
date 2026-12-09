@@ -21,7 +21,8 @@ public record HouseholdResponse(
         HouseholdMemberResponse creatorMembership,
         List<HouseholdMemberResponse> members,
         HouseholdMemberResponse owner,
-        HouseholdMemberResponse me
+        HouseholdMemberResponse me,
+        String imageUrl
 ) {
     public static HouseholdResponse from(HouseholdDetails details, Map<UUID, UserInfo> users,
                                          HouseholdMemberResponse owner, HouseholdMemberResponse me) {
@@ -29,7 +30,8 @@ public record HouseholdResponse(
         return new HouseholdResponse(household.getHouseholdId(), household.getName(), household.getDescription(),
                 household.getCreatedByUserId(), household.getCreatedAt(), household.getUpdatedAt(), household.getVersion(),
                 details.roles().stream().map(HouseholdRoleResponse::from).toList(), null,
-                details.members().stream().map(member -> HouseholdMemberResponse.from(member, users.get(member.getUserId()))).toList(), owner, me);
+                details.members().stream().map(member -> HouseholdMemberResponse.from(member, users.get(member.getUserId()))).toList(), owner, me,
+                household.getImageUrl());
     }
 
     public static HouseholdResponse from(CreateHouseholdResult created, Map<UUID, UserInfo> users) {
@@ -40,6 +42,7 @@ public record HouseholdResponse(
                 HouseholdMemberResponse.from(created.creatorMembership(), users.get(created.creatorMembership().getUserId())),
                 List.of(HouseholdMemberResponse.from(created.creatorMembership(), users.get(created.creatorMembership().getUserId()))),
                 HouseholdMemberResponse.from(created.creatorMembership(), users.get(created.creatorMembership().getUserId())),
-                HouseholdMemberResponse.from(created.creatorMembership(), users.get(created.creatorMembership().getUserId())));
+                HouseholdMemberResponse.from(created.creatorMembership(), users.get(created.creatorMembership().getUserId())),
+                household.getImageUrl());
     }
 }

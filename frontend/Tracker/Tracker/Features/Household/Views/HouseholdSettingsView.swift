@@ -10,6 +10,7 @@ struct HouseholdSettingsView: View {
     @State private var name = ""
     @State private var description = ""
     @State private var confirming: Confirmation?
+    @State private var isEditingPicture = false
 
     private enum Confirmation: Identifiable {
         case remove(HouseholdMemberResponse), revoke(HouseholdInvitationResponse), leave, delete
@@ -33,8 +34,6 @@ struct HouseholdSettingsView: View {
                         NavigationLink(value: HouseholdRoute.householdRoles(household.id)) {
                             Label("Household roles", systemImage: "person.2.badge.key")
                         }
-                    } footer: {
-                        Text("Roles decide what each member can do. New roles can start from a preset.")
                     }
                 }
                 if viewModel.canManageInvitations { invitationsSection(household) }
@@ -88,6 +87,16 @@ struct HouseholdSettingsView: View {
         } message: { action in
             Text(confirmationMessage(for: action))
         }
+        .pictureEditing(isPresented: $isEditingPicture, title: "Household picture", shape: .roundedSquare,
+                        hasPicture: viewModel.household?.imageUrl != nil,
+                        save: { jpeg in
+                            try await viewModel.changeImage(jpeg)
+                            container.serverEvents.householdsChanged()
+                        },
+                        remove: {
+                            try await viewModel.removeImage()
+                            container.serverEvents.householdsChanged()
+                        })
         .alert("Unable to update the household", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -102,6 +111,14 @@ struct HouseholdSettingsView: View {
 
     private var detailsSection: some View {
         Section {
+            HStack(spacing: Theme.Spacing.md) {
+                HouseholdPicture(imageURL: viewModel.household?.imageUrl, size: Theme.Size.rowTile + Theme.Spacing.lg)
+                if viewModel.canEdit {
+                    Button(viewModel.household?.imageUrl == nil ? "Add picture" : "Change picture") {
+                        isEditingPicture = true
+                    }
+                }
+            }
             TextField("Name", text: $name)
                 .textInputAutocapitalization(.words)
             TextField("Description", text: $description, axis: .vertical)
@@ -171,9 +188,7 @@ struct HouseholdSettingsView: View {
         } header: {
             Text("Pending invitations")
         } footer: {
-            Text(viewModel.pendingInvitations.isEmpty
-                 ? "Invitations you send show up here until they're answered."
-                 : "Swipe left on an invitation to revoke it.")
+            if !viewModel.pendingInvitations.isEmpty { Text("Swipe left on an invitation to revoke it.") }
         }
     }
 
@@ -183,8 +198,6 @@ struct HouseholdSettingsView: View {
             if viewModel.canDelete {
                 dangerButton("Delete household", systemImage: "trash") { confirming = .delete }
             }
-        } footer: {
-            Text("Deleting removes the household with all of its chores and history for every member.")
         }
         .disabled(viewModel.isSaving || !appState.isOnline)
     }

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 
 nonisolated struct HouseholdRepository: HouseholdRepositoryProtocol {
     private let apiClient: APIClient
@@ -59,6 +60,14 @@ nonisolated struct HouseholdRepository: HouseholdRepositoryProtocol {
         try await apiClient.request(endpoint: "api/v1/households/\(householdId)/members/\(memberId)", method: .delete,
                                     queryItems: [URLQueryItem(name: "version", value: String(version))],
                                     headers: ["Idempotency-Key": idempotencyKey.uuidString.lowercased()])
+    }
+
+    func updateImage(householdId: UUID, jpeg: Data) async throws -> HouseholdResponse {
+        try await apiClient.uploadImage(jpeg, type: .jpeg, endpoint: "api/v1/households/\(householdId)/image", method: .put)
+    }
+
+    func removeImage(householdId: UUID) async throws -> HouseholdResponse {
+        try await apiClient.request(endpoint: "api/v1/households/\(householdId)/image", method: .delete)
     }
 
     func leave(householdId: UUID, idempotencyKey: UUID) async throws {

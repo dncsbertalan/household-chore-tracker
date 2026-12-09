@@ -7,10 +7,17 @@ struct HouseholdOverview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            if let description = household.description, !description.isEmpty {
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if household.imageUrl != nil || !(household.description ?? "").isEmpty {
+                HStack(spacing: Theme.Spacing.md) {
+                    if household.imageUrl != nil {
+                        HouseholdPicture(imageURL: household.imageUrl, size: Theme.Size.iconTile)
+                    }
+                    if let description = household.description, !description.isEmpty {
+                        Text(description)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             HStack(spacing: Theme.Spacing.sm) {
                 stat(household.members.count, "Members", systemImage: "person.2", tint: Theme.Colors.brand)

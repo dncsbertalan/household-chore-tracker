@@ -28,12 +28,6 @@ struct CreateHouseholdInvitationView: View {
                         Text("household.roles.noAvailable").foregroundStyle(.secondary)
                     }
                 }
-                header: {
-                    //Text("Select a role")
-                }
-                footer: {
-                    Text("Choose the role for the member you are inviting")
-                }
             }
             .disabled(viewModel.isInviting)
             .navigationTitle("household.invitation.inviteMember")

@@ -38,8 +38,6 @@ struct HouseholdDetailView: View {
                     }
                 } header: {
                     Text("household.members")
-                } footer: {
-                    Text("Tap a member to see their role and the chores they're responsible for.")
                 }
 
                 choresSection(household)

@@ -30,6 +30,9 @@ final class ProfileRouter {
 enum ProfileRoute: Hashable {
     case language
     case main
+    #if DEBUG
+    case developer
+    #endif
 }
 
 enum ProfileSheet: Identifiable {

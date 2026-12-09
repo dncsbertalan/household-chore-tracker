@@ -7,10 +7,6 @@
 
 import Foundation
 import Observation
-import PhotosUI
-import SwiftUI
-import ImageIO
-import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -47,39 +43,21 @@ final class CurrentUserViewModel {
         await offlineSync?.syncNow()
     }
     
-    private(set) var isUploading = false
-
-    func changePicture(_ item: PhotosPickerItem) async {
-        guard !isUploading else { return }
-        let revision = appState.sessionRevision
-        isUploading = true
-        errorMessage = nil
-        defer { isUploading = false }
-        do {
-            guard let bytes = try await item.loadTransferable(type: Data.self) else { throw CocoaError(.fileReadCorruptFile) }
-            let jpeg = try await Self.preparePicture(bytes)
-            try Task.checkCancellation()
-            guard appState.isAuthenticated, appState.sessionRevision == revision else { return }
-            let updated = try await userRepository.uploadProfileImage(jpeg)
-            appState.updateCurrentUser(updated, revision: revision)
-        } catch {
-            if !Task.isCancelled { errorMessage = error.localizedDescription }
-        }
+    /// Saves a new profile picture, already prepared by `PictureJPEG`.
+    func changePicture(_ jpeg: Data) async throws {
+        try await updatePicture { try await self.userRepository.uploadProfileImage(jpeg) }
     }
 
-    @concurrent private static func preparePicture(_ data: Data) async throws -> Data {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 1024
-              ] as CFDictionary) else { throw CocoaError(.fileReadCorruptFile) }
-        let result = NSMutableData()
-        guard let output = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil)
-        else { throw CocoaError(.fileWriteUnknown) }
-        CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
-        return result as Data
+    func removePicture() async throws {
+        try await updatePicture { try await self.userRepository.removeProfileImage() }
+    }
+
+    /// Applies the server's answer only to the session that asked for it.
+    private func updatePicture(_ request: () async throws -> CurrentUserResponse) async throws {
+        let revision = appState.sessionRevision
+        let updated = try await request()
+        guard appState.isAuthenticated, appState.sessionRevision == revision else { throw CancellationError() }
+        appState.updateCurrentUser(updated, revision: revision)
     }
 
     func logout() async {

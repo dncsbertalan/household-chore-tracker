@@ -16,8 +16,6 @@ struct HouseholdMemberNicknameView: View {
                 Section {
                     TextField("Nickname", text: $nickname)
                         .textInputAutocapitalization(.words)
-                } footer: {
-                    Text("Give nicknames to household members to make your space feel more like home.")
                 }
             }
             .disabled(viewModel.isSaving)

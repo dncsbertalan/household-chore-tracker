@@ -15,8 +15,6 @@ struct ChoreAssignmentSection: View {
             }
         } header: {
             Text("Assign members")
-        } footer: {
-            Text("Select members of your household to assign this task to.")
         }
     }
 }

@@ -18,6 +18,8 @@ nonisolated struct HouseholdResponse: Codable, Identifiable, Sendable, Hashable 
     let createdAt: Date
     /// Sent back when editing or deleting the household, so stale changes are rejected.
     var version: Int64 = 0
+    /// The household's picture, if it has one.
+    var imageUrl: URL? = nil
 
     var id: UUID { householdId }
 }

@@ -166,7 +166,7 @@ extension OfflineSync: SyncEngineDelegate {
         store.householdsChanged()
     }
 
-    private func choreTitle(_ id: UUID) -> String? {
+    func choreTitle(_ id: UUID) -> String? {
         if let chore = store.choreOverview.value(for: .all)?.first(where: { $0.id == id }) { return chore.title }
         return store.householdChores.entries.values.lazy.compactMap { [id] in $0.value?.first { $0.id == id }?.title }.first
     }

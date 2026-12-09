@@ -12,6 +12,8 @@ nonisolated struct HouseholdSummaryResponse: Codable, Identifiable, Sendable {
     let name: String
     let description: String?
     let members: [HouseholdMemberResponse]
+    /// The household's picture, if it has one.
+    var imageUrl: URL? = nil
 
     var id: UUID { householdId }
 }

@@ -85,6 +85,12 @@ private actor SettingsHouseholdRepository: HouseholdRepositoryProtocol {
     }
     func delete(householdId: UUID, version: Int64, idempotencyKey: UUID) async throws { calls.append("delete-\(version)") }
     func removeMember(householdId: UUID, memberId: UUID, version: Int64, idempotencyKey: UUID) async throws { calls.append("remove") }
+    func updateImage(householdId: UUID, jpeg: Data) async throws -> HouseholdResponse {
+        calls.append("image"); return household
+    }
+    func removeImage(householdId: UUID) async throws -> HouseholdResponse {
+        calls.append("remove-image"); return household
+    }
     func leave(householdId: UUID, idempotencyKey: UUID) async throws {
         calls.append("leave")
         if failsLeave { throw APIError.conflict("At least one member must retain permission to update household roles.") }

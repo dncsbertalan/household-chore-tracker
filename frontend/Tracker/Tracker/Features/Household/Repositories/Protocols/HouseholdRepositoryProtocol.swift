@@ -17,6 +17,9 @@ nonisolated protocol HouseholdRepositoryProtocol: Sendable {
     /// Deletes the household and all of its data. `version` must match the household the user confirmed.
     func delete(householdId: UUID, version: Int64, idempotencyKey: UUID) async throws
     func removeMember(householdId: UUID, memberId: UUID, version: Int64, idempotencyKey: UUID) async throws
+    /// Sets the household's picture to a JPEG, replacing any earlier one.
+    func updateImage(householdId: UUID, jpeg: Data) async throws -> HouseholdResponse
+    func removeImage(householdId: UUID) async throws -> HouseholdResponse
     /// Ends the current user's own membership.
     func leave(householdId: UUID, idempotencyKey: UUID) async throws
 }

@@ -71,5 +71,8 @@ class ProfileImageIntegrationTests {
         try (var files = Files.list(directory)) {
             assertThat(files.count()).isEqualTo(2);
         }
+        mvc.perform(delete(profile).with(auth).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.profileImageUrl").doesNotExist());
+        mvc.perform(get(second).with(auth)).andExpect(status().isNotFound());
     }
 }

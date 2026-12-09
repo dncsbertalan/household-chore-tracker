@@ -17,6 +17,10 @@ nonisolated struct CurrentUserRepository: CurrentUserRepositoryProtocol {
         try await apiClient.uploadImage(data, type: .jpeg, endpoint: "api/v1/users/me/profile-image", method: .put)
     }
 
+    func removeProfileImage() async throws -> CurrentUserResponse {
+        try await apiClient.request(endpoint: "api/v1/users/me/profile-image", method: .delete)
+    }
+
     func getCurrentUser() async throws -> CurrentUserResponse {
         try await apiClient.request(endpoint: "api/v1/users/me")
     }
