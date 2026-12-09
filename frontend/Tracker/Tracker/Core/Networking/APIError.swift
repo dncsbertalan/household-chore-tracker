@@ -38,17 +38,17 @@ nonisolated enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidResponse: return "Invalid server response."
-        case .decodingFailed: return "Failed to parse server data."
-        case .unauthorized: return "Session expired. Please sign in again."
-        case .forbidden: return "You do not have permission."
-        case .notFound: return "The requested resource was not found."
-        case .conflict(let msg): return msg ?? "A conflict occurred. Try again."
-        case .rateLimited: return "Too many requests. Please wait."
-        case .serverError(let code): return "Server error (\(code)). Try again later."
-        case .clientError(_, let msg): return msg ?? "Something went wrong."
-        case .noInternet: return "No internet connection."
-        case .timeout: return "Request timed out."
+        case .invalidResponse: return String(localized: "Invalid server response.")
+        case .decodingFailed: return String(localized: "Failed to parse server data.")
+        case .unauthorized: return String(localized: "Session expired. Please sign in again.")
+        case .forbidden: return String(localized: "You do not have permission.")
+        case .notFound: return String(localized: "The requested resource was not found.")
+        case .conflict(let msg): return msg ?? String(localized: "A conflict occurred. Try again.")
+        case .rateLimited: return String(localized: "Too many requests. Please wait.")
+        case .serverError(let code): return String(localized: "Server error (\(code)). Try again later.")
+        case .clientError(_, let msg): return msg ?? String(localized: "Something went wrong.")
+        case .noInternet: return String(localized: "No internet connection.")
+        case .timeout: return String(localized: "Request timed out.")
         }
     }
 }

@@ -4,6 +4,226 @@
     "" : {
 
     },
+    "%@ ago · %lld attempts" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ezelőtt · %2$lld próbálkozás"
+          }
+        }
+      }
+    },
+    "A conflict occurred. Try again." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütközés történt. Próbáld újra."
+          }
+        }
+      }
+    },
+    "Authenticated" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezve"
+          }
+        }
+      }
+    },
+    "Failed to parse server data." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült feldolgozni a szerver adatait."
+          }
+        }
+      }
+    },
+    "Invalid server response." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen válasz a szervertől."
+          }
+        }
+      }
+    },
+    "No internet connection." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs internetkapcsolat."
+          }
+        }
+      }
+    },
+    "Offline data for" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline adatok tulajdonosa"
+          }
+        }
+      }
+    },
+    "Outbox (%lld)" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kimenő módosítások (%lld)"
+          }
+        }
+      }
+    },
+    "Profile error" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilhiba"
+          }
+        }
+      }
+    },
+    "Refused changes" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elutasított módosítások"
+          }
+        }
+      }
+    },
+    "Request timed out." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kérés időtúllépés miatt megszakadt."
+          }
+        }
+      }
+    },
+    "Server error (%lld). Try again later." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerverhiba (%lld). Próbáld újra később."
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Munkamenet"
+          }
+        }
+      }
+    },
+    "Session expired. Please sign in again." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet lejárt. Jelentkezz be újra."
+          }
+        }
+      }
+    },
+    "Something went wrong." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valami hiba történt."
+          }
+        }
+      }
+    },
+    "System Default" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendszer alapértelmezése"
+          }
+        }
+      }
+    },
+    "The outbox is empty." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs küldésre váró módosítás."
+          }
+        }
+      }
+    },
+    "The requested resource was not found." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keresett elem nem található."
+          }
+        }
+      }
+    },
+    "Too many requests. Please wait." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Túl sok kérés. Várj egy kicsit."
+          }
+        }
+      }
+    },
+    "User ID" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felhasználói azonosító"
+          }
+        }
+      }
+    },
+    "Waiting for sign-in to send changes" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A módosítások küldéséhez bejelentkezés szükséges"
+          }
+        }
+      }
+    },
+    "You do not have permission." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs hozzá jogosultságod."
+          }
+        }
+      }
+    },
     "·" : {
       "comment" : "A period.",
       "isCommentAutoGenerated" : true
@@ -321,7 +541,15 @@
     },
     "%lld chores, including finished and on-demand ones." : {
       "comment" : "A footer that describes the number of chores in a household, including both finished and on-demand ones.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld feladat, a befejezett és az igény szerinti feladatokkal együtt."
+          }
+        }
+      }
     },
     "%lld members" : {
       "comment" : "A subheading displaying the number of members in a household. The argument is the number of members in the household.",
@@ -395,7 +623,15 @@
     },
     "%lld/2000" : {
       "comment" : "A text field that shows the number of characters in the chore description.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/2000"
+          }
+        }
+      }
     },
     "+%lld" : {
       "localizations" : {
@@ -503,7 +739,15 @@
     },
     "Add a photo" : {
       "comment" : "A button that lets the user add a photo.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotó hozzáadása"
+          }
+        }
+      }
     },
     "Add chore" : {
       "localizations" : {
@@ -617,7 +861,15 @@
     },
     "Anyone in the household" : {
       "comment" : "A description of a chore that can be done by anyone in the household.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bárki a háztartásból"
+          }
+        }
+      }
     },
     "Anything else?" : {
       "localizations" : {
@@ -631,7 +883,15 @@
     },
     "Anything to add? For example: by Friday, and Anna should do it" : {
       "comment" : "A placeholder text for a chore description.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még valami? Például: péntekig, és Anna csinálja"
+          }
+        }
+      }
     },
     "Anytime" : {
       "extractionState" : "stale",
@@ -661,6 +921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Language"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyelv"
           }
         }
       }
@@ -704,7 +970,15 @@
     },
     "Approvals" : {
       "comment" : "A section for approving chores.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jóváhagyások"
+          }
+        }
+      }
     },
     "Approvals remaining: %lld" : {
       "localizations" : {
@@ -728,7 +1002,15 @@
     },
     "Approve completion" : {
       "comment" : "The label of a button that approves a chore completion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teljesítés jóváhagyása"
+          }
+        }
+      }
     },
     "Approved" : {
       "localizations" : {
@@ -752,11 +1034,27 @@
     },
     "Assign members" : {
       "comment" : "A section in the chore creation form where household members can be assigned to the chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok kiosztása"
+          }
+        }
+      }
     },
     "Assigned chores" : {
       "comment" : "The title of the section that lists the user's assigned chores.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiosztott feladatok"
+          }
+        }
+      }
     },
     "Assigned member" : {
       "localizations" : {
@@ -770,7 +1068,15 @@
     },
     "Assigned members" : {
       "comment" : "A section that lists the members assigned to a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felelősök"
+          }
+        }
+      }
     },
     "Assigned to me" : {
       "localizations" : {
@@ -794,7 +1100,15 @@
     },
     "Attached photo" : {
       "comment" : "The title of the photo that's attached to a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csatolt fotó"
+          }
+        }
+      }
     },
     "Available when you're back online" : {
       "localizations" : {
@@ -848,7 +1162,15 @@
     },
     "Cancel" : {
       "comment" : "A button that dismisses the current view.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mégse"
+          }
+        }
+      }
     },
     "Cat" : {
       "localizations" : {
@@ -862,7 +1184,15 @@
     },
     "Change assigned members" : {
       "comment" : "A button that changes the members assigned to a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felelősök módosítása"
+          }
+        }
+      }
     },
     "Change picture" : {
       "localizations" : {
@@ -916,7 +1246,15 @@
     },
     "Checking your household…" : {
       "comment" : "Text displayed in a chore assistance view when the assistant is checking the user's household.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A háztartásod áttekintése…"
+          }
+        }
+      }
     },
     "Child" : {
       "localizations" : {
@@ -1082,7 +1420,15 @@
     },
     "Chores created in your households will show up here." : {
       "comment" : "A description of the chore management view.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A háztartásaidban létrehozott feladatok itt jelennek meg."
+          }
+        }
+      }
     },
     "Chores show up here once they're completed and approved." : {
       "localizations" : {
@@ -1096,7 +1442,15 @@
     },
     "Chores with no one assigned can be done by anyone and aren't listed here." : {
       "comment" : "A description of the chores section.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kiosztatlan feladatokat bárki elvégezheti, ezért nem szerepelnek itt."
+          }
+        }
+      }
     },
     "Cleaning" : {
       "localizations" : {
@@ -1127,6 +1481,12 @@
             "state" : "translated",
             "value" : "Already have an account?"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Már van fiókod?"
+          }
         }
       }
     },
@@ -1138,6 +1498,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezés"
           }
         }
       }
@@ -1151,12 +1517,26 @@
             "state" : "translated",
             "value" : "Cancel"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mégse"
+          }
         }
       }
     },
     "common.clearText" : {
       "comment" : "A label for clearing text.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szöveg törlése"
+          }
+        }
+      }
     },
     "common.close" : {
       "comment" : "The accessibility label for the dismiss button.",
@@ -1166,6 +1546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezárás"
           }
         }
       }
@@ -1179,6 +1565,12 @@
             "state" : "translated",
             "value" : "Email address"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail-cím"
+          }
         }
       }
     },
@@ -1190,6 +1582,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First name"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresztnév"
           }
         }
       }
@@ -1203,6 +1601,12 @@
             "state" : "translated",
             "value" : "Last name"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezetéknév"
+          }
         }
       }
     },
@@ -1214,6 +1618,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create account"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiók létrehozása"
           }
         }
       }
@@ -1227,6 +1637,12 @@
             "state" : "translated",
             "value" : "Don't have an account?"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még nincs fiókod?"
+          }
         }
       }
     },
@@ -1235,6 +1651,12 @@
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "hu" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -1251,6 +1673,12 @@
             "state" : "translated",
             "value" : "Password"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelszó"
+          }
         }
       }
     },
@@ -1262,6 +1690,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign in"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezés"
           }
         }
       }
@@ -1275,12 +1709,26 @@
             "state" : "translated",
             "value" : "Sign up"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regisztráció"
+          }
         }
       }
     },
     "Complete" : {
       "comment" : "A button that completes a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teljesítés"
+          }
+        }
+      }
     },
     "Completed chores" : {
       "localizations" : {
@@ -1426,15 +1874,39 @@
     },
     "Create a chore to complete once. You can optionally set a scheduled date and a due date." : {
       "comment" : "A footnote describing the scheduling options for a chore with a fixed schedule.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyszer elvégzendő feladat. Megadhatsz kezdési dátumot és határidőt is."
+          }
+        }
+      }
     },
     "Create a reusable chore with no automatic schedule. Start a new occurrence whenever it is needed." : {
       "comment" : "A footnote describing the \"on demand\" chore type.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra felhasználható feladat automatikus ütemezés nélkül. Indítsd el, amikor szükség van rá."
+          }
+        }
+      }
     },
     "Create chore" : {
       "comment" : "The title of the chore creation screen.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladat létrehozása"
+          }
+        }
+      }
     },
     "Create manually" : {
       "comment" : "The label of a menu item that creates a chore manually.",
@@ -1460,7 +1932,15 @@
     },
     "Create one yourself, or describe it and let the assistant fill in the details." : {
       "comment" : "A description of how to create a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozd létre magad, vagy írd le, és az asszisztens kitölti a részleteket."
+          }
+        }
+      }
     },
     "Create role" : {
       "comment" : "The title of a screen that allows a user to create a new role for a household.",
@@ -1498,7 +1978,15 @@
     },
     "Creating household" : {
       "comment" : "The title of a progress view that appears when creating a household.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás létrehozása"
+          }
+        }
+      }
     },
     "Creating…" : {
       "localizations" : {
@@ -1546,7 +2034,15 @@
     },
     "Deep clean the bathroom this weekend" : {
       "comment" : "Example chore description.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alapos fürdőszoba-takarítás a hétvégén"
+          }
+        }
+      }
     },
     "Delete" : {
       "comment" : "A button that deletes a chore.",
@@ -1562,7 +2058,15 @@
     },
     "Delete \"%@\"" : {
       "comment" : "The chore title is interpolated into the button text.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” törlése"
+          }
+        }
+      }
     },
     "Delete chore" : {
       "localizations" : {
@@ -1606,7 +2110,15 @@
     },
     "Delete this chore?" : {
       "comment" : "A confirmation dialog title.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törlöd ezt a feladatot?"
+          }
+        }
+      }
     },
     "Delete this household?" : {
       "localizations" : {
@@ -1641,7 +2153,15 @@
     },
     "Describe a chore" : {
       "comment" : "A heading for the chore description prompt.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Írd le a feladatot"
+          }
+        }
+      }
     },
     "Description" : {
       "localizations" : {
@@ -1779,23 +2299,63 @@
     },
     "Drafting the chore…" : {
       "comment" : "Text displayed in a chore assistance view when the chore is being drafted.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A feladat megfogalmazása…"
+          }
+        }
+      }
     },
     "Due" : {
       "comment" : "A label for the due date picker.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Határidő"
+          }
+        }
+      }
     },
     "Due %@" : {
       "comment" : "A label showing the due date for a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Határidő: %@"
+          }
+        }
+      }
     },
     "Due date" : {
       "comment" : "A label for the due date of a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Határidő"
+          }
+        }
+      }
     },
     "Due date must be on or after the scheduled date." : {
       "comment" : "A message displayed when the due date is set before the scheduled date.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A határidő nem lehet korábbi a kezdési dátumnál."
+          }
+        }
+      }
     },
     "Due today" : {
       "extractionState" : "stale",
@@ -1810,7 +2370,15 @@
     },
     "Edit" : {
       "comment" : "A button that edits a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerkesztés"
+          }
+        }
+      }
     },
     "Edit chore" : {
       "localizations" : {
@@ -1824,7 +2392,15 @@
     },
     "Edit nickname" : {
       "comment" : "The title of a button that opens a sheet for editing a household member's nickname.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Becenév szerkesztése"
+          }
+        }
+      }
     },
     "Eligible household members can complete this chore." : {
       "localizations" : {
@@ -1838,11 +2414,27 @@
     },
     "Email" : {
       "comment" : "A label for the email address field in the invitation form.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail"
+          }
+        }
+      }
     },
     "Email address" : {
       "comment" : "A label for the email address field in the invitation form.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail-cím"
+          }
+        }
+      }
     },
     "Every %@" : {
       "localizations" : {
@@ -1866,7 +2458,15 @@
     },
     "Every %lld" : {
       "comment" : "A label that shows how often a chore repeats. The argument is the number of times the chore repeats.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Időköz: %lld"
+          }
+        }
+      }
     },
     "Every day" : {
       "localizations" : {
@@ -1970,7 +2570,15 @@
     },
     "For example: Someone should vacuum the living room every Saturday morning" : {
       "comment" : "A placeholder text for a chore description.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Például: valaki porszívózza ki a nappalit minden szombat reggel"
+          }
+        }
+      }
     },
     "For example: we have a big balcony with plants" : {
       "localizations" : {
@@ -2015,7 +2623,15 @@
     },
     "Generate suggestion" : {
       "comment" : "A button that generates a chore suggestion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Javaslat kérése"
+          }
+        }
+      }
     },
     "Groceries" : {
       "localizations" : {
@@ -2154,6 +2770,12 @@
             "state" : "translated",
             "value" : "Change role"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkör módosítása"
+          }
         }
       }
     },
@@ -2167,6 +2789,12 @@
             "state" : "translated",
             "value" : "Select and change the role of a household member"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válaszd ki és módosítsd a háztartástag szerepkörét"
+          }
         }
       }
     },
@@ -2178,6 +2806,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create household"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás létrehozása"
           }
         }
       }
@@ -2191,6 +2825,12 @@
             "state" : "translated",
             "value" : "Description"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leírás"
+          }
         }
       }
     },
@@ -2202,6 +2842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Households"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartások"
           }
         }
       }
@@ -2215,6 +2861,12 @@
             "state" : "translated",
             "value" : "Invite member"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag meghívása"
+          }
         }
       }
     },
@@ -2226,6 +2878,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updating invitation"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívás frissítése"
           }
         }
       }
@@ -2239,6 +2897,12 @@
             "state" : "translated",
             "value" : "Accepted"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elfogadva"
+          }
         }
       }
     },
@@ -2250,6 +2914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Declined"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elutasítva"
           }
         }
       }
@@ -2263,6 +2933,12 @@
             "state" : "translated",
             "value" : "Expired"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejárt"
+          }
         }
       }
     },
@@ -2274,6 +2950,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pending"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Függőben"
           }
         }
       }
@@ -2287,6 +2969,12 @@
             "state" : "translated",
             "value" : "Revoked"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonva"
+          }
         }
       }
     },
@@ -2298,6 +2986,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invitations"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívások"
           }
         }
       }
@@ -2311,6 +3005,12 @@
             "state" : "translated",
             "value" : "Members"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok"
+          }
         }
       }
     },
@@ -2322,6 +3022,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Household name"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás neve"
           }
         }
       }
@@ -2335,6 +3041,12 @@
             "state" : "translated",
             "value" : "Approve or reject chore completions"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teljesítések jóváhagyása vagy elutasítása"
+          }
         }
       }
     },
@@ -2346,6 +3058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Assign chores to members"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok kiosztása a tagoknak"
           }
         }
       }
@@ -2359,6 +3077,12 @@
             "state" : "translated",
             "value" : "Complete chores"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok teljesítése"
+          }
         }
       }
     },
@@ -2370,6 +3094,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create chores"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok létrehozása"
           }
         }
       }
@@ -2383,6 +3113,12 @@
             "state" : "translated",
             "value" : "Delete chores"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok törlése"
+          }
         }
       }
     },
@@ -2394,6 +3130,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reopen completed chores"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teljesített feladatok újranyitása"
           }
         }
       }
@@ -2407,6 +3149,12 @@
             "state" : "translated",
             "value" : "Approve own chore completions"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saját teljesítések jóváhagyása"
+          }
         }
       }
     },
@@ -2418,6 +3166,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit chores"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok szerkesztése"
           }
         }
       }
@@ -2431,6 +3185,12 @@
             "state" : "translated",
             "value" : "Delete household"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás törlése"
+          }
         }
       }
     },
@@ -2442,6 +3202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Assign member roles"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkörök kiosztása a tagoknak"
           }
         }
       }
@@ -2455,6 +3221,12 @@
             "state" : "translated",
             "value" : "Invite members"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok meghívása"
+          }
         }
       }
     },
@@ -2466,6 +3238,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove members"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok eltávolítása"
           }
         }
       }
@@ -2479,6 +3257,12 @@
             "state" : "translated",
             "value" : "View members"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagok megtekintése"
+          }
         }
       }
     },
@@ -2490,6 +3274,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create roles"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkörök létrehozása"
           }
         }
       }
@@ -2503,6 +3293,12 @@
             "state" : "translated",
             "value" : "Delete roles"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkörök törlése"
+          }
         }
       }
     },
@@ -2514,6 +3310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit roles and permissions"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkörök és jogosultságok szerkesztése"
           }
         }
       }
@@ -2527,6 +3329,12 @@
             "state" : "translated",
             "value" : "View roles and permissions"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkörök és jogosultságok megtekintése"
+          }
         }
       }
     },
@@ -2536,6 +3344,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit household"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás szerkesztése"
           }
         }
       }
@@ -2548,6 +3362,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No roles available"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs elérhető szerepkör"
           }
         }
       }
@@ -2615,7 +3435,15 @@
     },
     "invitation.list.inbox" : {
       "comment" : "The title of the invitation list.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beérkezett meghívások"
+          }
+        }
+      }
     },
     "Invitations you send show up here until they're answered." : {
       "extractionState" : "stale",
@@ -2660,11 +3488,27 @@
     },
     "Its schedule and completion history are removed for everyone in the household." : {
       "comment" : "The message in a confirmation dialog that deletes a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az ütemezése és a teljesítési előzményei mindenki számára törlődnek a háztartásban."
+          }
+        }
+      }
     },
     "Joined" : {
       "comment" : "A label displayed under the date a household member joined the household.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csatlakozott"
+          }
+        }
+      }
     },
     "Just me" : {
       "localizations" : {
@@ -2739,7 +3583,15 @@
     },
     "Last done %@" : {
       "comment" : "A relative date, like \"Last done yesterday\" or \"Last done a day ago\".",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utoljára elvégezve: %@"
+          }
+        }
+      }
     },
     "Last eight weeks" : {
       "localizations" : {
@@ -2850,12 +3702,26 @@
             "state" : "translated",
             "value" : "Unable to Sign In"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült bejelentkezni"
+          }
         }
       }
     },
     "Looking at the details…" : {
       "comment" : "Text displayed in a chore assistance view when the assistant is looking at the details of the chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A részletek átnézése…"
+          }
+        }
+      }
     },
     "Manage chores" : {
       "localizations" : {
@@ -2965,7 +3831,15 @@
     },
     "Needs %lld approvals" : {
       "comment" : "A fact showing how many approvals a chore needs. The argument is the number of approvals needed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szükséges jóváhagyások: %lld"
+          }
+        }
+      }
     },
     "New chore for you" : {
       "localizations" : {
@@ -3009,7 +3883,15 @@
     },
     "Next" : {
       "comment" : "A button that triggers the next step in a multi-step process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tovább"
+          }
+        }
+      }
     },
     "Next scheduled: %@" : {
       "localizations" : {
@@ -3023,7 +3905,15 @@
     },
     "Nickname" : {
       "comment" : "A label for the nickname field.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Becenév"
+          }
+        }
+      }
     },
     "No assigned chores" : {
       "comment" : "The title of a view that displays a message when a user has no assigned chores.",
@@ -3090,7 +3980,15 @@
     },
     "No deadline" : {
       "comment" : "A label for a chore that has no deadline.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs határidő"
+          }
+        }
+      }
     },
     "No finished chores match this filter." : {
       "localizations" : {
@@ -3134,7 +4032,15 @@
     },
     "No roles available." : {
       "comment" : "A message displayed when a user has no household roles.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs elérhető szerepkör."
+          }
+        }
+      }
     },
     "No starter chores. You can add chores any time later." : {
       "localizations" : {
@@ -3159,7 +4065,15 @@
     },
     "Not assigned to any chores here." : {
       "comment" : "A message displayed when a user has no chores assigned.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itt nincs hozzá rendelt feladat."
+          }
+        }
+      }
     },
     "Nothing finished yet" : {
       "localizations" : {
@@ -3173,7 +4087,15 @@
     },
     "Nothing is left in this section." : {
       "comment" : "A description of the empty state of a chore section.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ebben a szakaszban nem maradt semmi."
+          }
+        }
+      }
     },
     "Nothing is left to do. Finished chores are on the Done tab." : {
       "localizations" : {
@@ -3187,7 +4109,15 @@
     },
     "Nothing is saved yet. You can change any detail on the next screen." : {
       "comment" : "A description of the chore suggestion card.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még semmi sincs elmentve. A következő képernyőn bármit módosíthatsz."
+          }
+        }
+      }
     },
     "Nothing needs doing right now. Upcoming chores appear when they're due." : {
       "comment" : "A message displayed when there are no chores to show.",
@@ -3282,7 +4212,15 @@
     },
     "On-demand chores. Start one when it's needed." : {
       "comment" : "One line explaining what the \"idle\" chore section means, shown under it.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igény szerinti feladatok. Indítsd el, amikor szükség van rá."
+          }
+        }
+      }
     },
     "On-time rate" : {
       "localizations" : {
@@ -3427,7 +4365,15 @@
     },
     "Picking a schedule…" : {
       "comment" : "Text displayed in a chore assistance view when the chore is being generated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemezés kiválasztása…"
+          }
+        }
+      }
     },
     "Picking starter chores…" : {
       "localizations" : {
@@ -3495,6 +4441,12 @@
             "state" : "translated",
             "value" : "Connected"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolódva"
+          }
         }
       }
     },
@@ -3507,6 +4459,12 @@
             "state" : "translated",
             "value" : "Not connected"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs kapcsolat"
+          }
         }
       }
     },
@@ -3518,6 +4476,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betöltés…"
           }
         }
       }
@@ -3542,7 +4506,15 @@
     },
     "Pull down to try again." : {
       "comment" : "A description of the error message when the user can't load the chore list.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzd le az újrapróbáláshoz."
+          }
+        }
+      }
     },
     "Reading your answers…" : {
       "localizations" : {
@@ -3556,7 +4528,15 @@
     },
     "Reading your request…" : {
       "comment" : "First step in the chore creation process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kérésed olvasása…"
+          }
+        }
+      }
     },
     "Recent completions" : {
       "localizations" : {
@@ -3570,7 +4550,15 @@
     },
     "Refresh" : {
       "comment" : "The title of a button that refreshes the chore details.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frissítés"
+          }
+        }
+      }
     },
     "register.label" : {
       "comment" : "A description of the registration process.",
@@ -3580,6 +4568,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create your account and start managing your household."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozd létre a fiókodat, és kezdd el kezelni a háztartásodat."
           }
         }
       }
@@ -3592,6 +4586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welcome!"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üdv!"
           }
         }
       }
@@ -3618,7 +4618,15 @@
     },
     "Remove photo" : {
       "comment" : "A button that removes the attached photo.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotó eltávolítása"
+          }
+        }
+      }
     },
     "Remove picture" : {
       "localizations" : {
@@ -3673,15 +4681,39 @@
     },
     "Repeat" : {
       "comment" : "A label for the repetition of a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ismétlés"
+          }
+        }
+      }
     },
     "Repeat after the selected interval has passed since completion. The scheduled date and due date apply to the first occurrence." : {
       "comment" : "A footnote describing the schedule of a chore that repeats after completion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az előző teljesítés után a megadott időköz elteltével ismétlődik. A kezdési dátum és a határidő az első alkalomra vonatkozik."
+          }
+        }
+      }
     },
     "Repeat at a fixed interval from the scheduled date. Completing the chore later does not shift its schedule." : {
       "comment" : "A footnote describing the schedule of a chore with a fixed interval.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kezdési dátumtól számítva fix időközönként ismétlődik. A késői teljesítés nem tolja el az ütemezést."
+          }
+        }
+      }
     },
     "Repeat interval" : {
       "localizations" : {
@@ -3736,11 +4768,27 @@
     },
     "Required approvals: %lld" : {
       "comment" : "A stepper that lets the user select the number of approvals required for a chore. The argument is the number of approvals.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szükséges jóváhagyások: %lld"
+          }
+        }
+      }
     },
     "Retry" : {
       "comment" : "The text of a button that reloads the current view.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra"
+          }
+        }
+      }
     },
     "Review" : {
       "localizations" : {
@@ -3754,7 +4802,15 @@
     },
     "Review and create" : {
       "comment" : "A link that navigates to a view for creating a chore based on a chore suggestion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áttekintés és létrehozás"
+          }
+        }
+      }
     },
     "Review household" : {
       "localizations" : {
@@ -3788,7 +4844,15 @@
     },
     "Role" : {
       "comment" : "A label displayed above the user's role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkör"
+          }
+        }
+      }
     },
     "Role name" : {
       "comment" : "A label for the name of a household role.",
@@ -3867,11 +4931,27 @@
     },
     "Save nickname" : {
       "comment" : "A button that saves a nickname.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Becenév mentése"
+          }
+        }
+      }
     },
     "Save role" : {
       "comment" : "A button that saves the user's role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerepkör mentése"
+          }
+        }
+      }
     },
     "Saved. It will sync when you're back online." : {
       "extractionState" : "stale",
@@ -3886,19 +4966,51 @@
     },
     "Say what needs doing, when, and who could help, or add a photo of the task. The assistant drafts the chore using %@'s members and recent activity." : {
       "comment" : "A description of the chore-creation process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Írd le, mit kell csinálni, mikor, és ki segíthet, vagy adj hozzá egy fotót a feladatról. Az asszisztens a(z) %@ háztartás tagjai és legutóbbi aktivitása alapján állítja össze a feladatot."
+          }
+        }
+      }
     },
     "Schedule" : {
       "comment" : "A section in the chore creation form for scheduling the chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütemezés"
+          }
+        }
+      }
     },
     "Scheduled" : {
       "comment" : "The title of a date picker for the scheduled date.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdés"
+          }
+        }
+      }
     },
     "Scheduled date" : {
       "comment" : "A toggle that allows users to select whether a chore has a scheduled date.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdési dátum"
+          }
+        }
+      }
     },
     "School age" : {
       "localizations" : {
@@ -3932,7 +5044,15 @@
     },
     "Sending invitation" : {
       "comment" : "The text that appears in a button while a task is in progress.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meghívó küldése"
+          }
+        }
+      }
     },
     "Settings" : {
       "localizations" : {
@@ -3986,7 +5106,15 @@
     },
     "Show %lld more" : {
       "comment" : "A button that expands the list of upcoming chores.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még %lld megjelenítése"
+          }
+        }
+      }
     },
     "Show all upcoming" : {
       "extractionState" : "stale",
@@ -4001,7 +5129,15 @@
     },
     "Sign in to continue to your household." : {
       "comment" : "A description of the purpose of the sign-in process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelentkezz be a háztartásod eléréséhez."
+          }
+        }
+      }
     },
     "Skip them" : {
       "localizations" : {
@@ -4055,7 +5191,15 @@
     },
     "Someone finished these. An approver needs to review them before they count." : {
       "comment" : "One line explaining what the chore section means, shown under it.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valaki elvégezte ezeket. Egy jóváhagyónak át kell néznie őket, mielőtt beszámítanak."
+          }
+        }
+      }
     },
     "Something else" : {
       "localizations" : {
@@ -4099,7 +5243,15 @@
     },
     "Start it whenever it's needed" : {
       "comment" : "A description of a chore that can be done whenever it's needed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indítsd el, amikor szükség van rá"
+          }
+        }
+      }
     },
     "Start this chore whenever it is needed." : {
       "localizations" : {
@@ -4133,7 +5285,15 @@
     },
     "Starts %@" : {
       "comment" : "A chore due in the future. The argument is the date the chore is due.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kezdés: %@"
+          }
+        }
+      }
     },
     "Statistic" : {
       "localizations" : {
@@ -4187,7 +5347,15 @@
     },
     "Suggested chore" : {
       "comment" : "The section header for the chore suggestion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Javasolt feladat"
+          }
+        }
+      }
     },
     "Suggested household" : {
       "localizations" : {
@@ -4201,7 +5369,15 @@
     },
     "Swipe left on a chore, or touch and hold it, to complete, edit or delete it." : {
       "comment" : "A description of the chore list.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzd balra a feladatot, vagy tartsd rajta az ujjad a teljesítéshez, szerkesztéshez vagy törléshez."
+          }
+        }
+      }
     },
     "Swipe left on a member to remove them from the household." : {
       "localizations" : {
@@ -4273,11 +5449,27 @@
     },
     "System role" : {
       "comment" : "A description of a system role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendszerszerepkör"
+          }
+        }
+      }
     },
     "System roles cannot be edited." : {
       "comment" : "A message displayed below the name field of a system role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rendszerszerepkörök nem szerkeszthetők."
+          }
+        }
+      }
     },
     "tab.name.chores" : {
       "comment" : "The name of the chores tab.",
@@ -4287,6 +5479,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chores"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feladatok"
           }
         }
       }
@@ -4300,6 +5498,12 @@
             "state" : "translated",
             "value" : "Household"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háztartás"
+          }
         }
       }
     },
@@ -4312,12 +5516,26 @@
             "state" : "translated",
             "value" : "Profile"
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
         }
       }
     },
     "Take out the trash on Monday evenings" : {
       "comment" : "Text describing a chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hétfő esténként vidd ki a szemetet"
+          }
+        }
+      }
     },
     "Take photo" : {
       "comment" : "A button that takes a photo with the camera.",
@@ -4333,7 +5551,15 @@
     },
     "Tap + to create a chore in one of your households." : {
       "comment" : "A description of the chore creation process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppints a + gombra, ha feladatot hoznál létre valamelyik háztartásodban."
+          }
+        }
+      }
     },
     "Teenagers" : {
       "localizations" : {
@@ -4409,7 +5635,15 @@
     },
     "The photo is too large to send. Try another one." : {
       "comment" : "A message displayed when the user tries to attach a photo that is too large.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fotó túl nagy a küldéshez. Próbálj meg egy másikat."
+          }
+        }
+      }
     },
     "The role is removed from this household. This can't be undone." : {
       "localizations" : {
@@ -4523,11 +5757,27 @@
     },
     "Title" : {
       "comment" : "The label for the chore's title.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cím"
+          }
+        }
+      }
     },
     "To do" : {
       "comment" : "A label for the number of chores that are still open.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teendő"
+          }
+        }
+      }
     },
     "Today" : {
       "localizations" : {
@@ -4561,7 +5811,15 @@
     },
     "Try another suggestion" : {
       "comment" : "A button that triggers a new chore suggestion.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másik javaslat"
+          }
+        }
+      }
     },
     "Two people sharing a home" : {
       "localizations" : {
@@ -4575,7 +5833,15 @@
     },
     "Unable to assign members" : {
       "comment" : "The title of an alert that appears when a chore's members can't be assigned.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült kiosztani a tagokat"
+          }
+        }
+      }
     },
     "Unable to change the picture" : {
       "localizations" : {
@@ -4589,7 +5855,15 @@
     },
     "Unable to create chore" : {
       "comment" : "The title of an alert that appears when a chore cannot be created.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült létrehozni a feladatot"
+          }
+        }
+      }
     },
     "Unable to create household" : {
       "comment" : "The title of an alert that appears when a household cannot be created.",
@@ -4605,7 +5879,15 @@
     },
     "Unable to create role" : {
       "comment" : "The title of an alert that appears when a role cannot be created.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült létrehozni a szerepkört"
+          }
+        }
+      }
     },
     "Unable to draft household" : {
       "localizations" : {
@@ -4619,11 +5901,27 @@
     },
     "Unable to generate chore" : {
       "comment" : "The title of an alert that appears when a chore suggestion can't be generated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült feladatot javasolni"
+          }
+        }
+      }
     },
     "Unable to invite member" : {
       "comment" : "The title of an alert that appears when an error occurs while inviting a household member.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült meghívni a tagot"
+          }
+        }
+      }
     },
     "Unable to load chores" : {
       "comment" : "A title for an alert that occurs when the user cannot load their chores.",
@@ -4649,11 +5947,27 @@
     },
     "Unable to load household" : {
       "comment" : "A title for an alert that occurs when the household cannot be loaded.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült betölteni a háztartást"
+          }
+        }
+      }
     },
     "Unable to load households" : {
       "comment" : "A title for an alert that appears when the user can't load their households.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült betölteni a háztartásokat"
+          }
+        }
+      }
     },
     "Unable to load invitations" : {
       "comment" : "The title of an alert that appears when an error occurs while loading household invitations.",
@@ -4669,23 +5983,63 @@
     },
     "Unable to load member" : {
       "comment" : "A title for an alert that occurs when a member's data cannot be loaded.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült betölteni a tagot"
+          }
+        }
+      }
     },
     "Unable to load roles" : {
       "comment" : "A title for an alert that occurs when an error occurs while loading household roles.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült betölteni a szerepköröket"
+          }
+        }
+      }
     },
     "Unable to open chore" : {
       "comment" : "A title for a view that indicates that a chore cannot be opened.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült megnyitni a feladatot"
+          }
+        }
+      }
     },
     "Unable to save nickname" : {
       "comment" : "The title of an alert that appears when a nickname cannot be saved.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült menteni a becenevet"
+          }
+        }
+      }
     },
     "Unable to save role" : {
       "comment" : "The title of an alert that appears when a user cannot save a household role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült menteni a szerepkört"
+          }
+        }
+      }
     },
     "Unable to update chore" : {
       "comment" : "The title of an alert that appears when an error occurs while updating a chore.",
@@ -4711,7 +6065,15 @@
     },
     "Unable to update role" : {
       "comment" : "A title for an alert that occurs when an error occurs while updating a household member's role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült módosítani a szerepkört"
+          }
+        }
+      }
     },
     "Unable to update the household" : {
       "localizations" : {
@@ -4725,7 +6087,15 @@
     },
     "Unable to use photo" : {
       "comment" : "A title for an alert that displays when a photo can't be loaded.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült használni a fotót"
+          }
+        }
+      }
     },
     "Unassigned" : {
       "localizations" : {
@@ -4749,7 +6119,15 @@
     },
     "Unit" : {
       "comment" : "A label for a picker that lets the user choose the unit of time for a recurring chore.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egység"
+          }
+        }
+      }
     },
     "Upcoming" : {
       "extractionState" : "stale",
@@ -4804,7 +6182,15 @@
     },
     "Water the plants every 3 days" : {
       "comment" : "Example chore description.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Háromnaponta öntözd meg a növényeket"
+          }
+        }
+      }
     },
     "We both work late on weekdays" : {
       "localizations" : {
@@ -4838,7 +6224,15 @@
     },
     "Welcome back" : {
       "comment" : "A welcome message displayed at the top of the login screen.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üdv újra"
+          }
+        }
+      }
     },
     "Welcome to %@!" : {
       "localizations" : {
@@ -4859,6 +6253,12 @@
             "state" : "translated",
             "value" : "Tracker is a household chore tracking app created to manage everything in your household."
           }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Tracker egy házimunka-követő alkalmazás, amellyel mindent kézben tarthatsz a háztartásodban."
+          }
         }
       }
     },
@@ -4870,6 +6270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welcome to Tracker"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üdv a Trackerben"
           }
         }
       }
@@ -4936,7 +6342,15 @@
     },
     "Working on it…" : {
       "comment" : "Text shown when the chore suggestion is being generated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolgozom rajta…"
+          }
+        }
+      }
     },
     "Yesterday" : {
       "localizations" : {
@@ -4971,7 +6385,15 @@
     },
     "You aren't assigned to any chores here." : {
       "comment" : "A message displayed when a user has no chores assigned.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itt nincs hozzád rendelt feladat."
+          }
+        }
+      }
     },
     "You can't leave while you're the only member or the only one who can manage roles. Give someone else that role first, or delete the household." : {
       "localizations" : {
@@ -4985,7 +6407,15 @@
     },
     "You don’t have permission to change member roles." : {
       "comment" : "A message displayed when a user does not have permission to change a household member's role.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs jogosultságod a tagok szerepkörének módosítására."
+          }
+        }
+      }
     },
     "You lose access to its chores. You can only come back with a new invitation." : {
       "localizations" : {
