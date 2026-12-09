@@ -4,226 +4,6 @@
     "" : {
 
     },
-    "%@ ago · %lld attempts" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ ezelőtt · %2$lld próbálkozás"
-          }
-        }
-      }
-    },
-    "A conflict occurred. Try again." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ütközés történt. Próbáld újra."
-          }
-        }
-      }
-    },
-    "Authenticated" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bejelentkezve"
-          }
-        }
-      }
-    },
-    "Failed to parse server data." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nem sikerült feldolgozni a szerver adatait."
-          }
-        }
-      }
-    },
-    "Invalid server response." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Érvénytelen válasz a szervertől."
-          }
-        }
-      }
-    },
-    "No internet connection." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs internetkapcsolat."
-          }
-        }
-      }
-    },
-    "Offline data for" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline adatok tulajdonosa"
-          }
-        }
-      }
-    },
-    "Outbox (%lld)" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kimenő módosítások (%lld)"
-          }
-        }
-      }
-    },
-    "Profile error" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profilhiba"
-          }
-        }
-      }
-    },
-    "Refused changes" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elutasított módosítások"
-          }
-        }
-      }
-    },
-    "Request timed out." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A kérés időtúllépés miatt megszakadt."
-          }
-        }
-      }
-    },
-    "Server error (%lld). Try again later." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Szerverhiba (%lld). Próbáld újra később."
-          }
-        }
-      }
-    },
-    "Session" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Munkamenet"
-          }
-        }
-      }
-    },
-    "Session expired. Please sign in again." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A munkamenet lejárt. Jelentkezz be újra."
-          }
-        }
-      }
-    },
-    "Something went wrong." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valami hiba történt."
-          }
-        }
-      }
-    },
-    "System Default" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rendszer alapértelmezése"
-          }
-        }
-      }
-    },
-    "The outbox is empty." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs küldésre váró módosítás."
-          }
-        }
-      }
-    },
-    "The requested resource was not found." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A keresett elem nem található."
-          }
-        }
-      }
-    },
-    "Too many requests. Please wait." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Túl sok kérés. Várj egy kicsit."
-          }
-        }
-      }
-    },
-    "User ID" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Felhasználói azonosító"
-          }
-        }
-      }
-    },
-    "Waiting for sign-in to send changes" : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A módosítások küldéséhez bejelentkezés szükséges"
-          }
-        }
-      }
-    },
-    "You do not have permission." : {
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs hozzá jogosultságod."
-          }
-        }
-      }
-    },
     "·" : {
       "comment" : "A period.",
       "isCommentAutoGenerated" : true
@@ -248,6 +28,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (te)"
+          }
+        }
+      }
+    },
+    "%@ ago · %lld attempts" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ezelőtt · %2$lld próbálkozás"
           }
         }
       }
@@ -669,6 +460,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Egy feladat"
+          }
+        }
+      }
+    },
+    "A conflict occurred. Try again." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ütközés történt. Próbáld újra."
           }
         }
       }
@@ -1106,6 +907,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Csatolt fotó"
+          }
+        }
+      }
+    },
+    "Authenticated" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezve"
           }
         }
       }
@@ -2528,6 +2340,16 @@
         }
       }
     },
+    "Failed to parse server data." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült feldolgozni a szerver adatait."
+          }
+        }
+      }
+    },
     "Family" : {
       "localizations" : {
         "hu" : {
@@ -3403,6 +3225,16 @@
         }
       }
     },
+    "Invalid server response." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen válasz a szervertől."
+          }
+        }
+      }
+    },
     "Invitation accepted" : {
       "localizations" : {
         "hu" : {
@@ -4010,6 +3842,16 @@
         }
       }
     },
+    "No internet connection." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs internetkapcsolat."
+          }
+        }
+      }
+    },
     "No invitations" : {
       "localizations" : {
         "hu" : {
@@ -4189,6 +4031,17 @@
         }
       }
     },
+    "Offline data for" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline adatok tulajdonosa"
+          }
+        }
+      }
+    },
     "On a schedule" : {
       "localizations" : {
         "hu" : {
@@ -4289,6 +4142,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A fiunk 8 éves és szeret segíteni"
+          }
+        }
+      }
+    },
+    "Outbox (%lld)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kimenő módosítások (%lld)"
           }
         }
       }
@@ -4402,6 +4266,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Korábbi teljesítések"
+          }
+        }
+      }
+    },
+    "Profile error" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilhiba"
           }
         }
       }
@@ -4556,6 +4431,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frissítés"
+          }
+        }
+      }
+    },
+    "Refused changes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elutasított módosítások"
           }
         }
       }
@@ -4762,6 +4648,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Módosítást kérsz?"
+          }
+        }
+      }
+    },
+    "Request timed out." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kérés időtúllépés miatt megszakadt."
           }
         }
       }
@@ -5054,6 +4950,37 @@
         }
       }
     },
+    "Server error (%lld). Try again later." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szerverhiba (%lld). Próbáld újra később."
+          }
+        }
+      }
+    },
+    "Session" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Munkamenet"
+          }
+        }
+      }
+    },
+    "Session expired. Please sign in again." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet lejárt. Jelentkezz be újra."
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "hu" : {
@@ -5207,6 +5134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valami más"
+          }
+        }
+      }
+    },
+    "Something went wrong." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valami hiba történt."
           }
         }
       }
@@ -5447,6 +5384,16 @@
         }
       }
     },
+    "System Default" : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendszer alapértelmezése"
+          }
+        }
+      }
+    },
     "System role" : {
       "comment" : "A description of a system role.",
       "isCommentAutoGenerated" : true,
@@ -5621,6 +5568,17 @@
         }
       }
     },
+    "The outbox is empty." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs küldésre váró módosítás."
+          }
+        }
+      }
+    },
     "The photo couldn't be loaded. Try another one." : {
       "comment" : "A message displayed when the user tries to attach a photo but it can't be loaded.",
       "isCommentAutoGenerated" : true,
@@ -5641,6 +5599,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A fotó túl nagy a küldéshez. Próbálj meg egy másikat."
+          }
+        }
+      }
+    },
+    "The requested resource was not found." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keresett elem nem található."
           }
         }
       }
@@ -5795,6 +5763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A kiosztáshoz nincs elég jogosult jóváhagyó."
+          }
+        }
+      }
+    },
+    "Too many requests. Please wait." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Túl sok kérés. Várj egy kicsit."
           }
         }
       }
@@ -6150,6 +6128,17 @@
         }
       }
     },
+    "User ID" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felhasználói azonosító"
+          }
+        }
+      }
+    },
     "Version" : {
       "localizations" : {
         "hu" : {
@@ -6166,6 +6155,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Várakozás és szinkronizálás"
+          }
+        }
+      }
+    },
+    "Waiting for sign-in to send changes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A módosítások küldéséhez bejelentkezés szükséges"
           }
         }
       }
@@ -6401,6 +6401,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nem léphetsz ki, amíg te vagy az egyetlen tag, vagy az egyetlen, aki szerepköröket kezelhet. Előbb adj valaki másnak ilyen szerepkört, vagy töröld a háztartást."
+          }
+        }
+      }
+    },
+    "You do not have permission." : {
+      "localizations" : {
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs hozzá jogosultságod."
           }
         }
       }
