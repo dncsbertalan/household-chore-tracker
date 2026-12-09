@@ -8,7 +8,6 @@ struct ChoreDetailView: View {
     @State private var viewModel: ChoreDetailViewModel
     @State private var isEditing = false
     @State private var isConfirmingDeletion = false
-    @State private var rejectingCompletionId: UUID?
     @State private var isAssigning = false
     @State private var isShowingHistory = false
     /// Whether the header with the chore's name has scrolled out of view.
@@ -54,14 +53,6 @@ struct ChoreDetailView: View {
         }
         .sheet(isPresented: $isAssigning) { ChoreAssigneePickerView(viewModel: viewModel) }
         .sheet(isPresented: $isEditing) { editSheet }
-        .confirmationDialog("Delete this chore and its completion history?", isPresented: $isConfirmingDeletion) {
-            Button("Delete chore", role: .destructive) { Task { await delete() } }
-        }
-        .confirmationDialog("Request changes?", isPresented: isRejecting, presenting: rejectingCompletionId) { id in
-            Button("Request changes", role: .destructive) { Task { await viewModel.perform(.reject(id)) } }
-        } message: { _ in
-            Text("This reopens the chore for another completion attempt.")
-        }
         .alert("Unable to update chore", isPresented: isShowingError) {
             Button("Refresh") { Task { await viewModel.load() } }
             Button("common.ok", role: .cancel) {}
@@ -147,6 +138,11 @@ struct ChoreDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 // Editing, reassigning, deleting and the full history need the server.
                 menu.disabled(viewModel.isBusy || !appState.isOnline)
+                    // On the menu button, so the question points at it rather than the middle of the screen.
+                    .confirmationDialog("Delete this chore and its completion history?", isPresented: $isConfirmingDeletion,
+                                        titleVisibility: .visible) {
+                        Button("Delete chore", role: .destructive) { Task { await delete() } }
+                    }
             }
         }
     }
@@ -162,10 +158,6 @@ struct ChoreDetailView: View {
     }
 
     // MARK: Helpers
-
-    private var isRejecting: Binding<Bool> {
-        Binding(get: { rejectingCompletionId != nil }, set: { if !$0 { rejectingCompletionId = nil } })
-    }
 
     /// The assignee sheet shows its own errors, so the screen-level alert stays quiet while it is open.
     private var isShowingError: Binding<Bool> {
@@ -189,9 +181,7 @@ struct ChoreDetailView: View {
     }
 
     private func perform(_ action: ChoreDetailAction) {
-        if case .reject(let id) = action {
-            rejectingCompletionId = id
-        } else if let mutation = action.mutation {
+        if let mutation = action.mutation {
             Task { await viewModel.perform(mutation) }
         } else {
             Task { await viewModel.startOccurrence() }

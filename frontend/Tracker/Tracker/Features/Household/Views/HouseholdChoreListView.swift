@@ -16,7 +16,6 @@ struct HouseholdChoreListView: View {
     @State private var filter = HouseholdChoreFilter.all
     @AppStorage("householdDoneGrouping") private var grouping = HouseholdDoneGrouping.date
     @State private var editing: ChoreResponse?
-    @State private var deleting: ChoreResponse?
 
     init(viewModel: HouseholdDetailViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -50,13 +49,10 @@ struct HouseholdChoreListView: View {
             if tab == .done && viewModel.completions.isEmpty { Task { await viewModel.loadCompletions() } }
         }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
-        .choreMutations(editing: $editing, deleting: $deleting,
+        .choreMutations(editing: $editing,
                         household: { _ in
                             guard let household = viewModel.household else { throw CancellationError() }
                             return household
-                        },
-                        onDelete: { chore in
-                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
                         },
                         onChange: { Task { await viewModel.loadChores() } })
         .alert("Unable to update chore", isPresented: Binding(
@@ -90,10 +86,10 @@ struct HouseholdChoreListView: View {
                         ChoreRow(chore: chore, section: group.section, isActing: viewModel.acting.contains(chore.id))
                     }
                     .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
-                                     isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
+                                     chore: chore, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                      onQuickAction: { Task { await viewModel.act(on: chore) } },
                                      onEdit: { editing = chore },
-                                     onDelete: { deleting = chore })
+                                     onDelete: { await delete(chore) })
                 }
             } header: {
                 ChoreSectionHeader(section: group.section, count: group.items.count)
@@ -285,6 +281,10 @@ struct HouseholdChoreListView: View {
                 }
             }
         }
+    }
+
+    private func delete(_ chore: ChoreResponse) async {
+        if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
     }
 }
 

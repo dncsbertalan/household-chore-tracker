@@ -74,9 +74,6 @@ struct CurrentUserView: View {
         }
         .listSectionSpacing(Theme.Spacing.xl)
         .smoothScrollEdges()
-        .pictureEditing(isPresented: $isEditingPicture, title: "Profile picture", shape: .circle,
-                        hasPicture: viewModel.user?.profileImageUrl != nil,
-                        save: viewModel.changePicture, remove: viewModel.removePicture)
         .alert(viewModel.pendingChangeCount > 0 ? "Changes waiting to sync" : "Log out?",
                isPresented: $isConfirmingLogout) {
             if viewModel.pendingChangeCount > 0 {
@@ -117,6 +114,10 @@ struct CurrentUserView: View {
             .buttonStyle(.plain)
             .disabled(!appState.isOnline)
             .accessibilityLabel("profile.changePicture")
+            // On the avatar itself, so the source menu points at the picture it changes.
+            .pictureEditing(isPresented: $isEditingPicture, title: "Profile picture", shape: .circle,
+                            hasPicture: user.profileImageUrl != nil,
+                            save: viewModel.changePicture, remove: viewModel.removePicture)
 
             VStack(spacing: Theme.Spacing.xxs) {
                 Text(displayName)

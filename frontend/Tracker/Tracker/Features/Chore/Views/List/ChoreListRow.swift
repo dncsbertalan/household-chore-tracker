@@ -6,8 +6,8 @@ struct ChoreListRow: View {
     let section: ChoreSection
     let viewModel: ChoreListViewModel
     @Binding var editing: ChoreResponse?
-    @Binding var deleting: ChoreResponse?
     @Environment(AppState.self) private var appState
+    @Environment(\.container) private var container
 
     var body: some View {
         let permissions = ChoreRowPermissions(chore: chore,
@@ -16,10 +16,12 @@ struct ChoreListRow: View {
             ChoreRow(chore: chore, section: section, householdName: householdName,
                      isActing: viewModel.acting.contains(chore.id))
         }
-        .choreRowActions(permissions, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
+        .choreRowActions(permissions, chore: chore, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                          onQuickAction: { Task { await viewModel.act(on: chore) } },
                          onEdit: { editing = chore },
-                         onDelete: { deleting = chore })
+                         onDelete: {
+                             if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
+                         })
     }
 
     /// The household is only worth naming when the user belongs to more than one.

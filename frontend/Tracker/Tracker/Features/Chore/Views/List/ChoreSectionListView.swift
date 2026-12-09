@@ -6,9 +6,7 @@ struct ChoreSectionListView: View {
     let viewModel: ChoreListViewModel
     let section: ChoreSection
     @Environment(AppState.self) private var appState
-    @Environment(\.container) private var container
     @State private var editing: ChoreResponse?
-    @State private var deleting: ChoreResponse?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { clock in
@@ -18,7 +16,7 @@ struct ChoreSectionListView: View {
                 Section {
                     ForEach(items) { chore in
                         ChoreListRow(chore: chore, section: section, viewModel: viewModel,
-                                     editing: $editing, deleting: $deleting)
+                                     editing: $editing)
                     }
                 } header: {
                     if !items.isEmpty { ChoreSectionHeader(section: section, count: items.count) }
@@ -40,10 +38,7 @@ struct ChoreSectionListView: View {
         .task(id: viewModel.token) { await viewModel.load() }
         .refreshable { await viewModel.load(force: true) }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
-        .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
-                        onDelete: { chore in
-                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
-                        },
+        .choreMutations(editing: $editing, household: viewModel.household(_:),
                         onChange: { Task { await viewModel.load() } })
     }
 }

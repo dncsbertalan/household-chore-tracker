@@ -23,60 +23,23 @@ extension View {
     /// Adds swipe-left and touch-and-hold actions to a chore row: start or complete, edit and delete.
     /// Only the actions the user may take are shown. A full swipe runs the start or complete action.
     /// Starting and completing also work offline; editing and deleting wait until `isOnline`.
-    func choreRowActions(_ permissions: ChoreRowPermissions, isEnabled: Bool = true, isOnline: Bool = true,
+    /// Deleting asks first; the question is anchored to the row, so on iPhone it points at the chore being deleted.
+    func choreRowActions(_ permissions: ChoreRowPermissions, chore: ChoreResponse,
+                         isEnabled: Bool = true, isOnline: Bool = true,
                          onQuickAction: @escaping () -> Void,
                          onEdit: @escaping () -> Void,
-                         onDelete: @escaping () -> Void) -> some View {
-        let canChange = isEnabled && isOnline
-        return swipeActions(edge: .trailing, allowsFullSwipe: permissions.hasQuickAction) {
-            if permissions.hasQuickAction {
-                Button(action: onQuickAction) { quickLabel(permissions) }
-                    .tint(Theme.Colors.success)
-                    .disabled(!isEnabled)
-            }
-            if permissions.canDelete {
-                Button(action: onDelete) { Label("Delete", systemImage: "trash") }
-                    .tint(Theme.Colors.danger)
-                    .disabled(!canChange)
-            }
-            if permissions.canEdit {
-                Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
-                    .tint(Theme.Colors.info)
-                    .disabled(!canChange)
-            }
-        }
-        .contextMenu {
-            if permissions.hasQuickAction {
-                Button(action: onQuickAction) { quickLabel(permissions) }.disabled(!isEnabled)
-            }
-            if permissions.canEdit {
-                Button("Edit chore", systemImage: "pencil", action: onEdit).disabled(!canChange)
-            }
-            if permissions.canDelete {
-                Divider()
-                Button("Delete chore", systemImage: "trash", role: .destructive, action: onDelete).disabled(!canChange)
-            }
-            if !isOnline && (permissions.canEdit || permissions.canDelete) {
-                Text("Available when you're back online")
-            }
-        }
+                         onDelete: @escaping () async -> Void) -> some View {
+        modifier(ChoreRowActions(permissions: permissions, chore: chore, isEnabled: isEnabled, isOnline: isOnline,
+                                 onQuickAction: onQuickAction, onEdit: onEdit, onDelete: onDelete))
     }
 
-    @ViewBuilder private func quickLabel(_ permissions: ChoreRowPermissions) -> some View {
-        if permissions.canStart { Label("Start", systemImage: "play.fill") }
-        else { Label("Complete", systemImage: "checkmark") }
-    }
-
-    /// Presents the edit form and the delete confirmation for chores chosen from a list.
+    /// Presents the edit form for chores chosen from a list.
     /// - Parameters:
     ///   - editing: Set it to a chore to open the edit form.
-    ///   - deleting: Set it to a chore to ask before deleting it.
     ///   - household: Loads the full household (members and roles) the edit form needs.
-    ///   - onDelete: Deletes the confirmed chore.
     ///   - onChange: Called after a chore was edited.
-    func choreMutations(editing: Binding<ChoreResponse?>, deleting: Binding<ChoreResponse?>,
+    func choreMutations(editing: Binding<ChoreResponse?>,
                         household: @escaping (UUID) async throws -> HouseholdResponse,
-                        onDelete: @escaping (ChoreResponse) async -> Void,
                         onChange: @escaping () -> Void) -> some View {
         sheet(item: editing) { chore in
             ChoreEditSheet(chore: chore, household: household, onSaved: {
@@ -84,13 +47,66 @@ extension View {
                 onChange()
             })
         }
-        .confirmationDialog("Delete this chore?", isPresented: Binding(
-            get: { deleting.wrappedValue != nil }, set: { if !$0 { deleting.wrappedValue = nil } }
-        ), titleVisibility: .visible, presenting: deleting.wrappedValue) { chore in
-            Button("Delete \"\(chore.title)\"", role: .destructive) { Task { await onDelete(chore) } }
-        } message: { _ in
-            Text("Its schedule and completion history are removed for everyone in the household.")
-        }
+    }
+}
+
+private struct ChoreRowActions: ViewModifier {
+    let permissions: ChoreRowPermissions
+    let chore: ChoreResponse
+    let isEnabled: Bool
+    let isOnline: Bool
+    let onQuickAction: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () async -> Void
+
+    @State private var isConfirmingDelete = false
+
+    func body(content: Content) -> some View {
+        let canChange = isEnabled && isOnline
+        content
+            .swipeActions(edge: .trailing, allowsFullSwipe: permissions.hasQuickAction) {
+                if permissions.hasQuickAction {
+                    Button(action: onQuickAction) { quickLabel }
+                        .tint(Theme.Colors.success)
+                        .disabled(!isEnabled)
+                }
+                if permissions.canDelete {
+                    Button { isConfirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
+                        .tint(Theme.Colors.danger)
+                        .disabled(!canChange)
+                }
+                if permissions.canEdit {
+                    Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
+                        .tint(Theme.Colors.info)
+                        .disabled(!canChange)
+                }
+            }
+            .contextMenu {
+                if permissions.hasQuickAction {
+                    Button(action: onQuickAction) { quickLabel }.disabled(!isEnabled)
+                }
+                if permissions.canEdit {
+                    Button("Edit chore", systemImage: "pencil", action: onEdit).disabled(!canChange)
+                }
+                if permissions.canDelete {
+                    Divider()
+                    Button("Delete chore", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                        .disabled(!canChange)
+                }
+                if !isOnline && (permissions.canEdit || permissions.canDelete) {
+                    Text("Available when you're back online")
+                }
+            }
+            .confirmationDialog("Delete this chore?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+                Button("Delete \"\(chore.title)\"", role: .destructive) { Task { await onDelete() } }
+            } message: {
+                Text("Its schedule and completion history are removed for everyone in the household.")
+            }
+    }
+
+    @ViewBuilder private var quickLabel: some View {
+        if permissions.canStart { Label("Start", systemImage: "play.fill") }
+        else { Label("Complete", systemImage: "checkmark") }
     }
 }
 

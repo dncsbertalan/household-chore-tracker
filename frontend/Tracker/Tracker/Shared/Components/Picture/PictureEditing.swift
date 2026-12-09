@@ -19,6 +19,7 @@ enum PictureShape {
 extension View {
     /// Changing a profile or household picture: the user picks the library or the camera, sees the new picture
     /// before it is saved, and confirms removing the current one. `save` and `remove` throw to show an error.
+    /// Attach it to the button that opens it: the source menu is a popover anchored to this view.
     func pictureEditing(isPresented: Binding<Bool>, title: LocalizedStringKey, shape: PictureShape, hasPicture: Bool,
                         save: @escaping (Data) async throws -> Void,
                         remove: @escaping () async throws -> Void) -> some View {

@@ -12,7 +12,7 @@ struct HouseholdSettingsView: View {
     @State private var confirming: Confirmation?
     @State private var isEditingPicture = false
 
-    private enum Confirmation: Identifiable {
+    fileprivate enum Confirmation: Identifiable {
         case remove(HouseholdMemberResponse), revoke(HouseholdInvitationResponse), leave, delete
         var id: String {
             switch self {
@@ -82,21 +82,6 @@ struct HouseholdSettingsView: View {
             if case .createHouseholdInvitation = old, new == nil { Task { await viewModel.load(force: true) } }
         }
         .refreshable { await viewModel.load(force: true) }
-        .confirmationDialog(confirmationTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { action in
-            confirmationButton(for: action)
-        } message: { action in
-            Text(confirmationMessage(for: action))
-        }
-        .pictureEditing(isPresented: $isEditingPicture, title: "Household picture", shape: .roundedSquare,
-                        hasPicture: viewModel.household?.imageUrl != nil,
-                        save: { jpeg in
-                            try await viewModel.changeImage(jpeg)
-                            container.serverEvents.householdsChanged()
-                        },
-                        remove: {
-                            try await viewModel.removeImage()
-                            container.serverEvents.householdsChanged()
-                        })
         .alert("Unable to update the household", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -117,6 +102,16 @@ struct HouseholdSettingsView: View {
                     Button(viewModel.household?.imageUrl == nil ? "Add picture" : "Change picture") {
                         isEditingPicture = true
                     }
+                    .pictureEditing(isPresented: $isEditingPicture, title: "Household picture", shape: .roundedSquare,
+                                    hasPicture: viewModel.household?.imageUrl != nil,
+                                    save: { jpeg in
+                                        try await viewModel.changeImage(jpeg)
+                                        container.serverEvents.householdsChanged()
+                                    },
+                                    remove: {
+                                        try await viewModel.removeImage()
+                                        container.serverEvents.householdsChanged()
+                                    })
                 }
             }
             TextField("Name", text: $name)
@@ -145,6 +140,7 @@ struct HouseholdSettingsView: View {
                         Button("Remove", systemImage: "person.badge.minus", role: .destructive) { confirming = .remove(member) }
                     }
                 }
+                .confirming(.remove(member), in: self)
             }
         } header: {
             Text("household.members")
@@ -180,6 +176,7 @@ struct HouseholdSettingsView: View {
                         Button("Revoke", systemImage: "xmark", role: .destructive) { confirming = .revoke(invitation) }
                     }
                 }
+                .confirming(.revoke(invitation), in: self)
             }
             Button("household.invitation.inviteMember", systemImage: "person.badge.plus") {
                 router.present(.createHouseholdInvitation(household: household))
@@ -195,8 +192,10 @@ struct HouseholdSettingsView: View {
     private var dangerSection: some View {
         Section {
             dangerButton("Leave household", systemImage: "rectangle.portrait.and.arrow.right") { confirming = .leave }
+                .confirming(.leave, in: self)
             if viewModel.canDelete {
                 dangerButton("Delete household", systemImage: "trash") { confirming = .delete }
+                    .confirming(.delete, in: self)
             }
         }
         .disabled(viewModel.isSaving || !appState.isOnline)
@@ -216,21 +215,21 @@ struct HouseholdSettingsView: View {
 
     // MARK: Confirmation
 
-    private var isConfirming: Binding<Bool> {
-        Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
+    /// Whether `action` is the one being confirmed.
+    fileprivate func isConfirming(_ action: Confirmation) -> Binding<Bool> {
+        Binding(get: { confirming?.id == action.id }, set: { if !$0 { confirming = nil } })
     }
 
-    private var confirmationTitle: LocalizedStringKey {
-        switch confirming {
+    fileprivate func confirmationTitle(for action: Confirmation) -> LocalizedStringKey {
+        switch action {
         case .remove: "Remove this member?"
         case .revoke: "Revoke this invitation?"
         case .leave: "Leave this household?"
         case .delete: "Delete this household?"
-        case nil: ""
         }
     }
 
-    private func confirmationMessage(for action: Confirmation) -> LocalizedStringKey {
+    fileprivate func confirmationMessage(for action: Confirmation) -> LocalizedStringKey {
         switch action {
         case .remove: "They lose access right away and are unassigned from its chores. Their past completions are kept."
         case .revoke: "The invitation can no longer be accepted."
@@ -239,7 +238,7 @@ struct HouseholdSettingsView: View {
         }
     }
 
-    @ViewBuilder private func confirmationButton(for action: Confirmation) -> some View {
+    @ViewBuilder fileprivate func confirmationButton(for action: Confirmation) -> some View {
         switch action {
         case .remove(let member):
             Button("Remove", role: .destructive) {
@@ -261,6 +260,19 @@ struct HouseholdSettingsView: View {
         container.store.removeHousehold(viewModel.householdId)
         container.serverEvents.householdsChanged()
         container.serverEvents.choresChanged()
+    }
+}
+
+private extension View {
+    /// Asks before `action`, anchored to this row or button: on iPhone the question appears as a popover
+    /// pointing at the view it is attached to, so it must sit on the thing that triggered it.
+    func confirming(_ action: HouseholdSettingsView.Confirmation, in screen: HouseholdSettingsView) -> some View {
+        confirmationDialog(screen.confirmationTitle(for: action), isPresented: screen.isConfirming(action),
+                           titleVisibility: .visible) {
+            screen.confirmationButton(for: action)
+        } message: {
+            Text(screen.confirmationMessage(for: action))
+        }
     }
 }
 

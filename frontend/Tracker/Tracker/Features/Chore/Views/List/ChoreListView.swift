@@ -6,7 +6,6 @@ struct ChoreListView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.container) private var container
     @State private var editing: ChoreResponse?
-    @State private var deleting: ChoreResponse?
 
     /// The most chores a section shows here. Longer sections end in a link to the full section.
     static let maxChoresPerSection = 5
@@ -20,7 +19,7 @@ struct ChoreListView: View {
                     Section {
                         ForEach(Array(group.items.prefix(Self.maxChoresPerSection))) { chore in
                             ChoreListRow(chore: chore, section: group.section, viewModel: viewModel,
-                                         editing: $editing, deleting: $deleting)
+                                         editing: $editing)
                         }
                         if group.items.count > Self.maxChoresPerSection {
                             NavigationLink(value: ChoreListRoute.section(group.section)) {
@@ -73,10 +72,7 @@ struct ChoreListView: View {
             OfflineStatusPill(isOnline: appState.isOnline, pendingCount: container.offlineSync.pendingCount)
         }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
-        .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
-                        onDelete: { chore in
-                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
-                        },
+        .choreMutations(editing: $editing, household: viewModel.household(_:),
                         onChange: { Task { await viewModel.load() } })
         .alert("Unable to update chores", isPresented: isShowingError) {
             Button("Refresh") { Task { await viewModel.load() } }

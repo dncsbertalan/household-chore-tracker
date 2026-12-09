@@ -8,7 +8,6 @@ struct ChoreManagementView: View {
     @State private var creationHousehold: HouseholdResponse?
     @State private var isOpeningForm = false
     @State private var editing: ChoreResponse?
-    @State private var deleting: ChoreResponse?
 
     var body: some View {
         List {
@@ -20,10 +19,10 @@ struct ChoreManagementView: View {
                         }
                         .choreRowActions(ChoreRowPermissions(chore: chore,
                                                              permissions: viewModel.permissions(for: chore, userId: appState.currentUserId)),
-                                         isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
+                                         chore: chore, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                          onQuickAction: { Task { await viewModel.act(on: chore) } },
                                          onEdit: { editing = chore },
-                                         onDelete: { deleting = chore })
+                                         onDelete: { await delete(chore) })
                     }
                 } header: {
                     Label(group.name ?? "", systemImage: "house")
@@ -41,10 +40,7 @@ struct ChoreManagementView: View {
                                            : Text("Tap + to create a chore in one of your households."))
             }
         }
-        .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
-                        onDelete: { chore in
-                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
-                        },
+        .choreMutations(editing: $editing, household: viewModel.household(_:),
                         onChange: { Task { await viewModel.load() } })
         .navigationTitle("Manage chores")
         .navigationBarTitleDisplayMode(.inline)
@@ -88,5 +84,9 @@ struct ChoreManagementView: View {
         defer { isOpeningForm = false }
         do { creationHousehold = try await container.householdRepository.get(householdId: household.id) }
         catch { viewModel.errorMessage = error.localizedDescription }
+    }
+
+    private func delete(_ chore: ChoreResponse) async {
+        if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
     }
 }

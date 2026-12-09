@@ -14,6 +14,9 @@ struct ChoreDetailActions: View {
     let isRunning: (ChoreDetailAction) -> Bool
     let onAction: (ChoreDetailAction) -> Void
 
+    /// The "Request changes" action waiting for the user to confirm it.
+    @State private var confirmingReject: ChoreDetailAction?
+
     private var actions: [ChoreDetailAction] { detail.actions(requestedApproval: requestedApproval) }
     /// Starting and completing work offline; reviews wait for the connection.
     private func isAvailable(_ action: ChoreDetailAction) -> Bool { isOnline || action.worksOffline }
@@ -39,8 +42,18 @@ struct ChoreDetailActions: View {
             VStack(spacing: Theme.Spacing.md) {
                 if hasInfo { info }
                 ForEach(actions, id: \.self) { action in
-                    ChoreDetailActionButton(action: action, isRunning: isRunning(action)) { onAction(action) }
-                        .disabled(isBusy || !isAvailable(action))
+                    ChoreDetailActionButton(action: action, isRunning: isRunning(action)) {
+                        if action.isReject { confirmingReject = action } else { onAction(action) }
+                    }
+                    .disabled(isBusy || !isAvailable(action))
+                    // On the button itself, so the question points at "Request changes" rather than the screen.
+                    .confirmationDialog("Request changes?", isPresented: Binding(
+                        get: { confirmingReject == action }, set: { if !$0 { confirmingReject = nil } }
+                    ), titleVisibility: .visible) {
+                        Button("Request changes", role: .destructive) { onAction(action) }
+                    } message: {
+                        Text("This reopens the chore for another completion attempt.")
+                    }
                 }
             }
         }

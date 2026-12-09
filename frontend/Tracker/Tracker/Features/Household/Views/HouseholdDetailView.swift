@@ -14,7 +14,6 @@ struct HouseholdDetailView: View {
 
     @State private var viewModel: HouseholdDetailViewModel
     @State private var editing: ChoreResponse?
-    @State private var deleting: ChoreResponse?
 
     init(viewModel: HouseholdDetailViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -86,13 +85,10 @@ struct HouseholdDetailView: View {
             }
         }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
-        .choreMutations(editing: $editing, deleting: $deleting,
+        .choreMutations(editing: $editing,
                         household: { _ in
                             guard let household = viewModel.household else { throw CancellationError() }
                             return household
-                        },
-                        onDelete: { chore in
-                            if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
                         },
                         onChange: { Task { await viewModel.loadChores() } })
         .alert("Unable to update chore", isPresented: Binding(
@@ -153,10 +149,10 @@ struct HouseholdDetailView: View {
                         ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
                     }
                     .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
-                                     isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
+                                     chore: chore, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                      onQuickAction: { Task { await viewModel.act(on: chore) } },
                                      onEdit: { editing = chore },
-                                     onDelete: { deleting = chore })
+                                     onDelete: { await delete(chore) })
                 }
             } header: {
                 VStack(alignment: .leading, spacing: Theme.Spacing.md) {
@@ -226,6 +222,10 @@ struct HouseholdDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Theme.Spacing.xl)
+    }
+
+    private func delete(_ chore: ChoreResponse) async {
+        if await viewModel.delete(chore) { container.serverEvents.choresChanged(chore.id) }
     }
 }
 
