@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct CreateChoreRequest: Encodable, Equatable, Sendable {
+nonisolated struct CreateChoreRequest: Codable, Equatable, Sendable {
     let choreId: UUID
     let householdId: UUID
     let title: String

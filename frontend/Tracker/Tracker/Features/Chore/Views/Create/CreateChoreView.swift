@@ -5,6 +5,7 @@ struct CreateChoreView: View {
     @State private var viewModel: CreateChoreViewModel
     @Environment(\.container) private var container
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     private let showsCancel: Bool
     private let onCreated: (() -> Void)?
@@ -15,8 +16,15 @@ struct CreateChoreView: View {
         _viewModel = State(initialValue: viewModel)
     }
 
+    /// Offline, a form that needs the server turns read-only and keeps what was typed until the connection is back.
+    private var isBlockedOffline: Bool { !appState.isOnline && !viewModel.worksOffline }
+
     var body: some View {
         Form {
+            if isBlockedOffline {
+                Section { OfflineFootnote() }
+            }
+
             Section("Details") {
                 TextField("Title", text: $viewModel.title)
                 TextField("Description (optional)", text: $viewModel.description, axis: .vertical).lineLimit(3...6)
@@ -29,7 +37,7 @@ struct CreateChoreView: View {
                 ChoreApprovalSection(requiredApprovals: $viewModel.requiredApprovalCount, maxApprovals: viewModel.maxApprovals)
             }
         }
-        .disabled(viewModel.isCreating)
+        .disabled(viewModel.isCreating || isBlockedOffline)
         .navigationTitle(viewModel.editing == nil ? Text("Create chore") : Text("Edit chore"))
         .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
@@ -59,7 +67,7 @@ struct CreateChoreView: View {
                     }
                 }
                 .buttonStyle(.glassProminent)
-                .disabled(!viewModel.canCreate)
+                .disabled(!viewModel.canCreate || isBlockedOffline)
             }
         }
         .navigationBarBackButtonHidden(viewModel.isCreating)
@@ -75,4 +83,5 @@ struct CreateChoreView: View {
     NavigationStack {
         CreateChoreView(viewModel: CreateChoreViewModel(household: HouseholdResponse.mockData, repository: PreviewChoreRepository()))
     }
+    .environment({ let state = AppState(); state.isOnline = true; return state }())
 }

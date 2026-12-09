@@ -11,8 +11,8 @@ struct ChoreDetailView: View {
     @State private var rejectingCompletionId: UUID?
     @State private var isAssigning = false
     @State private var isShowingHistory = false
-    /// Height of the floating action bar, so the end of the content can scroll out from under it.
-    @State private var actionBarHeight: CGFloat = 0
+    /// Whether the header with the chore's name has scrolled out of view.
+    @State private var isHeaderHidden = false
     private let requestedApproval: UUID?
 
     init(viewModel: ChoreDetailViewModel, requestedApproval: UUID? = nil) {
@@ -26,13 +26,6 @@ struct ChoreDetailView: View {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     let detail = ChoreDetailPresentation(chore: chore, now: context.date)
                     content(detail)
-                        .contentMargins(.bottom, actionBarHeight, for: .scrollContent)
-                        .overlay(alignment: .bottom) {
-                            VStack(spacing: 0) { actionBar(detail) }
-                                .frame(maxWidth: .infinity)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionBarHeight = $0 }
-                        }
-                        .toolbar { toolbar(detail) }
                 }
             } else if viewModel.isLoading {
                 ProgressView()
@@ -47,9 +40,12 @@ struct ChoreDetailView: View {
             }
         }
         .background(Theme.Colors.groupedBackground)
+        // Outside the TimelineView and the loaded branch, so the toolbar isn't rebuilt every minute or popped in.
+        .toolbar { toolbar }
+        .navigationTitle(viewModel.chore?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: detailRevision) { await viewModel.load(revision: detailRevision) }
-        .refreshable { await viewModel.load() }
+        .task(id: viewModel.token) { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .onChange(of: viewModel.mutationCount) { container.serverEvents.choresChanged(viewModel.choreId) }
         .sensoryFeedback(.success, trigger: viewModel.mutationCount)
         .animation(.easeInOut(duration: 0.2), value: viewModel.notice)
@@ -80,13 +76,15 @@ struct ChoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
                 ChoreDetailHeader(detail: detail, householdName: viewModel.household?.name)
+                if container.offlineSync.isPending(detail.chore.id) { SyncPendingBadge() }
                 if let submission = detail.chore.pendingCompletion ?? detail.rejection {
                     ChoreReviewPanel(submission: submission, household: viewModel.household, chore: detail.chore)
                 }
                 ChoreFactsRow(detail: detail, lastCompletedAt: viewModel.recent.first?.submittedAt,
                               completionCount: viewModel.total)
                 ChoreAssigneesSection(memberIds: assignedMemberIds(detail), household: viewModel.household,
-                                      choreMembers: detail.chore.assignedMembers, canAssign: viewModel.canAssignMembers,
+                                      choreMembers: detail.chore.assignedMembers,
+                                      canAssign: viewModel.canAssignMembers && appState.isOnline,
                                       onChangeAssignees: { isAssigning = true })
                 if let description = detail.chore.description, !description.isEmpty {
                     TitledSection("Description") {
@@ -98,15 +96,19 @@ struct ChoreDetailView: View {
                     ChoreRecentCompletionsSection(entries: viewModel.recent, member: member,
                                                   onShowAll: { isShowingHistory = true })
                 }
+                actions(detail)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.xxl)
         }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 140 } action: { _, hidden in
+            isHeaderHidden = hidden
+        }
         .smoothScrollEdges()
     }
 
-    private func actionBar(_ detail: ChoreDetailPresentation) -> some View {
-        ChoreDetailActionBar(
+    private func actions(_ detail: ChoreDetailPresentation) -> some View {
+        ChoreDetailActions(
             detail: detail,
             requestedApproval: requestedApproval,
             myMemberId: viewModel.household?.me.id,
@@ -119,10 +121,20 @@ struct ChoreDetailView: View {
         )
     }
 
-    @ToolbarContentBuilder private func toolbar(_ detail: ChoreDetailPresentation) -> some ToolbarContent {
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        // The chore's name is in the header; it appears in the bar once the header scrolls away.
+        ToolbarItem(placement: .principal) {
+            Text(viewModel.chore?.title ?? "")
+                .font(.headline)
+                .lineLimit(1)
+                .opacity(isHeaderHidden ? 1 : 0)
+                .animation(.easeInOut(duration: 0.2), value: isHeaderHidden)
+                .accessibilityHidden(!isHeaderHidden)
+        }
         let permissions = viewModel.household?.me.householdRole.permissions ?? []
+        let canEditOccurrence = viewModel.chore.map { ChoreDetailPresentation(chore: $0, now: .now).canEditOccurrence } ?? false
         let menu = ChoreDetailMenu(
-            canEdit: permissions.contains(.choreUpdate) && detail.canEditOccurrence,
+            canEdit: permissions.contains(.choreUpdate) && canEditOccurrence,
             canAssign: viewModel.canAssignMembers,
             hasHistory: viewModel.total > 0,
             canDelete: permissions.contains(.choreDelete),
@@ -133,7 +145,8 @@ struct ChoreDetailView: View {
         )
         if menu.hasEntries {
             ToolbarItem(placement: .topBarTrailing) {
-                menu.disabled(viewModel.isBusy)
+                // Editing, reassigning, deleting and the full history need the server.
+                menu.disabled(viewModel.isBusy || !appState.isOnline)
             }
         }
     }
@@ -149,8 +162,6 @@ struct ChoreDetailView: View {
     }
 
     // MARK: Helpers
-
-    private var detailRevision: Int { container.serverEvents.detailRevision(for: viewModel.choreId) }
 
     private var isRejecting: Binding<Bool> {
         Binding(get: { rejectingCompletionId != nil }, set: { if !$0 { rejectingCompletionId = nil } })
@@ -189,7 +200,8 @@ struct ChoreDetailView: View {
 
     private func delete() async {
         guard await viewModel.delete() else { return }
-        container.serverEvents.choresChanged(viewModel.choreId)
         dismiss()
+        container.store.removeChore(viewModel.choreId)
+        container.serverEvents.choresChanged()
     }
 }

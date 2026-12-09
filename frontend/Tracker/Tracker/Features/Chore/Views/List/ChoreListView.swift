@@ -15,6 +15,7 @@ struct ChoreListView: View {
         TimelineView(.periodic(from: .now, by: 60)) { clock in
             let groups = viewModel.sections(now: clock.date, userId: appState.currentUserId)
             List {
+                SyncNoticeSection(notices: container.offlineSync.notices, onDismiss: container.offlineSync.dismiss)
                 ForEach(groups, id: \.section) { group in
                     Section {
                         ForEach(Array(group.items.prefix(Self.maxChoresPerSection))) { chore in
@@ -22,9 +23,7 @@ struct ChoreListView: View {
                                          editing: $editing, deleting: $deleting)
                         }
                         if group.items.count > Self.maxChoresPerSection {
-                            NavigationLink {
-                                ChoreSectionListView(viewModel: viewModel, section: group.section)
-                            } label: {
+                            NavigationLink(value: ChoreListRoute.section(group.section)) {
                                 Text("Show \(group.items.count - Self.maxChoresPerSection) more")
                                     .foregroundStyle(.tint)
                             }
@@ -52,22 +51,26 @@ struct ChoreListView: View {
                 }
             }
         }
+        .navigationDestination(for: ChoreListRoute.self) { route in
+            switch route {
+            case .section(let section): ChoreSectionListView(viewModel: viewModel, section: section)
+            case .statistics:
+                ChoreStatisticsView(households: viewModel.households, preferredHousehold: appState.selectedHouseholdId,
+                                    repository: container.choreRepository)
+            case .management: ChoreManagementView(viewModel: viewModel)
+            case .history: ChoreCompletionHistoryView(fetch: viewModel.history(page:))
+            }
+        }
         .navigationTitle("tab.name.chores")
-        .smoothScrollEdges()
+        .smoothScrollEdges(includingBottom: true)
         .toolbar { moreMenu }
-        .task(id: container.serverEvents.choreRevision) { await viewModel.load(revision: container.serverEvents.choreRevision) }
+        .task(id: viewModel.token) { await viewModel.load() }
         .onChange(of: appState.selectedTab) { _, tab in
             if tab == .chores { Task { await viewModel.load() } }
         }
-        .refreshable { await viewModel.load(refreshHouseholds: true) }
+        .refreshable { await viewModel.load(force: true) }
         .safeAreaInset(edge: .bottom) {
-            if !appState.isOnline && !viewModel.chores.isEmpty {
-                Label("Offline · Showing saved chores", systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(Theme.Spacing.sm)
-                    .background(.regularMaterial, in: Capsule())
-            }
+            OfflineStatusPill(isOnline: appState.isOnline, pendingCount: container.offlineSync.pendingCount)
         }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
         .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),
@@ -85,18 +88,17 @@ struct ChoreListView: View {
 
     private var moreMenu: some View {
         Menu {
-            NavigationLink {
-                ChoreStatisticsView(households: viewModel.households, preferredHousehold: appState.selectedHouseholdId,
-                                    repository: container.choreRepository)
-            } label: { Label("Chore statistics", systemImage: "chart.bar.xaxis") }
-            NavigationLink { ChoreManagementView(viewModel: viewModel) } label: {
+            NavigationLink(value: ChoreListRoute.statistics) {
+                Label("Chore statistics", systemImage: "chart.bar.xaxis")
+            }
+            NavigationLink(value: ChoreListRoute.management) {
                 Label("Manage chores", systemImage: "slider.horizontal.3")
             }
-            NavigationLink { ChoreCompletionHistoryView(fetch: viewModel.history(page:)) } label: {
+            NavigationLink(value: ChoreListRoute.history) {
                 Label("Completion history", systemImage: "clock")
             }
         } label: {
-            Label("More", systemImage: "ellipsis.circle")
+            Label("More", systemImage: "ellipsis")
         }
     }
 

@@ -32,7 +32,8 @@ struct HouseholdDetailView: View {
                 Section {
                     ForEach(household.members) { member in
                         NavigationLink(value: HouseholdRoute.householdMemberDetails(member, isCurrentUser: member.userId == household.me.userId)) {
-                            memberRow(member, household: household)
+                            HouseholdMemberRow(member: member, isCurrentUser: member.userId == household.me.userId,
+                                               choreCount: viewModel.choreCounts[member.id] ?? 0)
                         }
                     }
                 } header: {
@@ -46,50 +47,36 @@ struct HouseholdDetailView: View {
         }
         .listSectionSpacing(Theme.Spacing.xl)
         .animation(.default, value: viewModel.chores.map(\.id))
-        .navigationTitle(viewModel.household?.name ?? "household.household")
+        .navigationTitle(viewModel.title)
         .smoothScrollEdges()
         .overlay {
             if viewModel.isLoading && viewModel.household == nil { ProgressView() }
         }
         .toolbar {
-            if let household = viewModel.household {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { router.navigate(to: .householdSettings(household.id)) } label: {
-                        Label("Household settings", systemImage: "gearshape")
-                    }
-                    .accessibilityIdentifier("householdSettings")
-                }
-            }
-            if let household = viewModel.household,
-               household.me.householdRole.permissions.contains(where: {
-                   [.roleView, .roleCreate, .roleUpdate, .roleDelete, .memberAssignRole, .memberRemove, .memberView, .memberInvite].contains($0)
-               }) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { router.navigate(to: .householdRoles(household.id)) } label: {
-                        Label("Household roles", systemImage: "person.2")
-                    }
-                }
-            }
-            if let household = viewModel.household,
-               household.me.householdRole.permissions.contains(.memberInvite) == true {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { router.present(.createHouseholdInvitation(household: household)) } label: {
-                        Label("household.invitation.inviteMember", systemImage: "person.badge.plus")
-                    }
-                    .accessibilityIdentifier("inviteHouseholdMember")
-                }
-            }
-            if let household = viewModel.household,
-               household.me.householdRole.permissions.contains(.choreCreate) {
+            // Built from what is already known, so the buttons are there on the first frame and don't pop in.
+            if viewModel.permissions(userId: appState.currentUserId).contains(.choreCreate) {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button("Create manually", systemImage: "square.and.pencil") { router.present(.createChore(household: household)) }
-                        Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
+                        if let household = viewModel.household {
+                            Button("Create manually", systemImage: "square.and.pencil") { router.present(.createChore(household: household)) }
+                            // The assistant needs the server; a chore made by hand is saved offline and synced later.
+                            Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
+                                .disabled(!appState.isOnline)
+                        }
                     } label: {
                         Label("Create chore", systemImage: "plus")
                     }
+                    .disabled(viewModel.household == nil)
                     .accessibilityIdentifier("createChore")
                 }
+            }
+            // Roles, members and invitations live in the household settings.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { router.navigate(to: .householdSettings(viewModel.householdId)) } label: {
+                    Label("Household settings", systemImage: "ellipsis")
+                }
+                .disabled(!appState.isOnline)
+                .accessibilityIdentifier("householdSettings")
             }
         }
         .onChange(of: router.sheet) { old, new in
@@ -118,13 +105,13 @@ struct HouseholdDetailView: View {
         } message: {
             Text(viewModel.actionErrorMessage ?? "")
         }
-        .task(id: container.serverEvents.choreRevision) { await viewModel.loadChores() }
-        .task(id: container.serverEvents.householdRevision) { await viewModel.load() }
+        .task(id: viewModel.choresToken) { await viewModel.loadChores() }
+        .task(id: viewModel.householdToken) { await viewModel.loadHousehold() }
         .onChange(of: viewModel.isGone) { _, gone in
             // Deleted, or the user was removed: this screen no longer applies.
             if gone { router.popToRoot() }
         }
-        .refreshable { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .alert("Unable to load household", isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -136,90 +123,111 @@ struct HouseholdDetailView: View {
         }
     }
 
-    private func memberRow(_ member: HouseholdMemberResponse, household: HouseholdResponse) -> some View {
-        HStack(spacing: Theme.Spacing.md) {
-            AvatarView(firstName: member.firstName, lastName: member.lastName, imageURL: member.profileImageUrl,
-                       userID: member.userId, size: Theme.AvatarSize.medium)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                HouseholdMemberNameView(member: member, isCurrentUser: member.userId == household.me.userId)
-                Text(member.householdRole.name)
+    /// The household's chores still to do, grouped like the Chores tab. Only the most urgent few fit here;
+    /// "See all" opens every chore, including finished ones.
+    @ViewBuilder private func choresSection(_ household: HouseholdResponse) -> some View {
+        let permissions = household.me.householdRole.permissions
+        let sections = viewModel.activeSections()
+        let shown = HouseholdChoreGrouping.prefix(sections, limit: ChoreListView.maxChoresPerSection)
+        if shown.isEmpty {
+            Section {
+                if viewModel.isLoadingChores && viewModel.chores.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else if let error = viewModel.choresErrorMessage, viewModel.chores.isEmpty {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                        Text(error).foregroundStyle(.secondary)
+                        Button("Retry") { Task { await viewModel.loadChores() } }
+                    }
+                } else if viewModel.chores.isEmpty {
+                    emptyChores(household, canCreate: permissions.contains(.choreCreate))
+                } else if sections.isEmpty {
+                    Label("All caught up. Finished chores are under See all.", systemImage: "checkmark.seal")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                choresHeader(household)
+            }
+        }
+        ForEach(shown, id: \.section) { group in
+            Section {
+                ForEach(group.items) { chore in
+                    NavigationLink(value: HouseholdRoute.choreDetail(chore.id)) {
+                        ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
+                    }
+                    .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
+                                     isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
+                                     onQuickAction: { Task { await viewModel.act(on: chore) } },
+                                     onEdit: { editing = chore },
+                                     onDelete: { deleting = chore })
+                }
+            } header: {
+                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                    // The first group carries the list's title, so the chores read as one block.
+                    if group.section == shown.first?.section { choresHeader(household) }
+                    ChoreSectionHeader(section: group.section,
+                                       count: sections.first { $0.section == group.section }?.items.count ?? group.items.count)
+                }
+            } footer: {
+                if group.section == shown.last?.section {
+                    let total = sections.reduce(0) { $0 + $1.items.count }
+                    Text(total > ChoreListView.maxChoresPerSection
+                         ? "Only the most urgent chores are shown here. Swipe left on a chore, or touch and hold it, to complete, edit or delete it."
+                         : "Swipe left on a chore, or touch and hold it, to complete, edit or delete it.")
+                }
+            }
+        }
+    }
+
+    private func choresHeader(_ household: HouseholdResponse) -> some View {
+        HStack {
+            Text("Chores")
+            Spacer()
+            if !viewModel.chores.isEmpty {
+                NavigationLink(value: HouseholdRoute.householdChores(household.id)) {
+                    Text("See all")
+                }
+                .font(.subheadline)
+                .textCase(nil)
+                .accessibilityIdentifier("seeAllChores")
+            }
+        }
+    }
+
+    /// Built by hand: ContentUnavailableView's action button collapses into a tall, empty capsule inside a list row.
+    private func emptyChores(_ household: HouseholdResponse, canCreate: Bool) -> some View {
+        VStack(spacing: Theme.Spacing.md) {
+            Image(systemName: "checklist")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            VStack(spacing: Theme.Spacing.xs) {
+                Text("No chores yet").font(.headline)
+                Text(canCreate
+                     ? "Create one yourself, or describe it and let the assistant fill in the details."
+                     : "Chores created in this household will show up here.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: Theme.Spacing.sm)
-            let count = viewModel.choreCounts[member.id] ?? 0
-            if count > 0 {
-                StatusBadge(title: "\(count) chores", systemImage: "checklist", tint: Theme.Colors.brand)
-            }
-        }
-        .padding(.vertical, Theme.Spacing.xxs)
-    }
+            .multilineTextAlignment(.center)
+            if canCreate {
+                // Inside a list row the icon takes the tint, the same blue as the button, so it is set explicitly.
+                Button { router.present(.assistedChore(household: household)) } label: {
+                    Label {
+                        Text("Create with help")
+                    } icon: {
+                        Image(systemName: "sparkles").foregroundStyle(.white)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .padding(.top, Theme.Spacing.xs)
+                .disabled(!appState.isOnline)
 
-    @ViewBuilder private func choresSection(_ household: HouseholdResponse) -> some View {
-        let permissions = household.me.householdRole.permissions
-        Section {
-            if viewModel.isLoadingChores && viewModel.chores.isEmpty {
-                ProgressView().frame(maxWidth: .infinity)
-            } else if let error = viewModel.choresErrorMessage, viewModel.chores.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                    Text(error).foregroundStyle(.secondary)
-                    Button("Retry") { Task { await viewModel.loadChores() } }
-                }
-            } else if viewModel.chores.isEmpty {
-                // Built by hand: ContentUnavailableView's action button collapses into a tall, empty capsule inside a list row.
-                VStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: "checklist")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
-                    VStack(spacing: Theme.Spacing.xs) {
-                        Text("No chores yet").font(.headline)
-                        Text(permissions.contains(.choreCreate)
-                             ? "Create one yourself, or describe it and let the assistant fill in the details."
-                             : "Chores created in this household will show up here.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.center)
-                    if permissions.contains(.choreCreate) {
-                        Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
-                            .controlSize(.large)
-                            .padding(.top, Theme.Spacing.xs)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Theme.Spacing.xl)
-            }
-            ForEach(viewModel.sortedChores().prefix(ChoreListView.maxChoresPerSection)) { chore in
-                NavigationLink(value: HouseholdRoute.choreDetail(chore.id)) {
-                    ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
-                }
-                .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
-                                 isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
-                                 onQuickAction: { Task { await viewModel.act(on: chore) } },
-                                 onEdit: { editing = chore },
-                                 onDelete: { deleting = chore })
-            }
-        } header: {
-            HStack {
-                Text("Chores")
-                Spacer()
-                if viewModel.chores.count > ChoreListView.maxChoresPerSection {
-                    NavigationLink {
-                        HouseholdChoreListView(viewModel: viewModel)
-                    } label: {
-                        Text("See all")
-                    }
-                    .font(.subheadline)
-                    .textCase(nil)
-                }
-            }
-        } footer: {
-            if !viewModel.chores.isEmpty {
-                Text("Most urgent first. Swipe left on a chore, or touch and hold it, to complete, edit or delete it.")
+                if !appState.isOnline { OfflineFootnote() }
             }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Theme.Spacing.xl)
     }
 }
 
@@ -227,7 +235,7 @@ struct HouseholdDetailView: View {
     NavigationStack {
         HouseholdDetailView(viewModel: HouseholdDetailViewModel(
             householdId: PreviewHouseholdRepository.mockedData[0].id,
-            householdRepository: PreviewHouseholdRepository(),
+            store: DependencyContainer.mock().store,
             choreRepository: PreviewChoreRepository()
         ))
     }

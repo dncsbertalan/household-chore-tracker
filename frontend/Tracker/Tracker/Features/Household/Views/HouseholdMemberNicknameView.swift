@@ -44,7 +44,7 @@ struct HouseholdMemberNicknameView: View {
                 get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }
             )) {
                 Button("Refresh") { Task {
-                    await viewModel.load()
+                    await viewModel.load(force: true)
                     nickname = viewModel.member.nickname ?? ""
                 } }
                 Button("common.ok", role: .cancel) { viewModel.errorMessage = nil }
@@ -56,6 +56,7 @@ struct HouseholdMemberNicknameView: View {
 
 #Preview {
     HouseholdMemberNicknameView(viewModel: HouseholdMemberDetailViewModel(
-        member: PreviewHouseholdRepository.mockedData[0].members[0], repository: PreviewHouseholdRepository()
+        member: PreviewHouseholdRepository.mockedData[0].members[0], store: DependencyContainer.mock().store,
+        repository: PreviewHouseholdRepository()
     ))
 }

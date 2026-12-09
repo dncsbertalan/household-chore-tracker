@@ -11,6 +11,7 @@ import PhotosUI
 struct CurrentUserView: View {
     @Environment(AppState.self) private var appState
     @State private var selection: PhotosPickerItem?
+    @State private var isConfirmingLogout = false
     @State private var viewModel: CurrentUserViewModel
     
     init(viewModel: CurrentUserViewModel) {
@@ -38,8 +39,10 @@ struct CurrentUserView: View {
             
             if appState.isAuthenticated {
                 Button(role: .destructive, action: {
-                    Task {
-                        await viewModel.logout()
+                    if viewModel.pendingChangeCount > 0 {
+                        isConfirmingLogout = true
+                    } else {
+                        Task { await viewModel.logout() }
                     }
                 }) {
                     HStack(spacing: Theme.Spacing.sm) {
@@ -57,6 +60,12 @@ struct CurrentUserView: View {
             }
         }
         .padding()
+        .confirmationDialog("Changes waiting to sync", isPresented: $isConfirmingLogout, titleVisibility: .visible) {
+            Button("Wait and sync") { Task { await viewModel.syncPendingChanges() } }
+            Button("Discard and sign out", role: .destructive) { Task { await viewModel.logout() } }
+        } message: {
+            Text("\(viewModel.pendingChangeCount) changes made offline haven't reached the server yet. Signing out now discards them.")
+        }
         .refreshable {
             await viewModel.load()
         }
@@ -77,7 +86,7 @@ struct CurrentUserView: View {
             PhotosPicker(selection: $selection, matching: .images) {
                 Label("profile.changePicture", systemImage: "photo")
             }
-            .disabled(viewModel.isUploading)
+            .disabled(viewModel.isUploading || !appState.isOnline)
             .task(id: selection) {
                 guard let selection else { return }
                 await viewModel.changePicture(selection)

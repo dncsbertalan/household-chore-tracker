@@ -93,7 +93,7 @@ extension CreateHouseholdRoleView {
 
 private struct CreateHouseholdRolePreview: View {
     @State private var viewModel = HouseholdRolesViewModel(
-        householdId: PreviewHouseholdRepository.mockedData[0].id, repository: PreviewHouseholdRoleRepository()
+        householdId: PreviewHouseholdRepository.mockedData[0].id, store: DependencyContainer.mock().store, repository: PreviewHouseholdRoleRepository()
     )
     var body: some View {
         NavigationStack { CreateHouseholdRoleView(viewModel: viewModel) }

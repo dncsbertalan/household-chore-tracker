@@ -21,12 +21,18 @@ final class CreateChoreViewModel {
     var errorMessage: String?
 
     @ObservationIgnored private let repository: any ChoreRepositoryProtocol
+    /// Saves a new chore while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
+    /// Set when the chore was saved on the device to be sent once the connection is back.
+    private(set) var savedOffline = false
     @ObservationIgnored private let choreId = UUID()
     @ObservationIgnored private let scheduleId = UUID()
     @ObservationIgnored private let occurrenceId = UUID()
     @ObservationIgnored private var lastRequest: CreateChoreRequest?
     @ObservationIgnored private var idempotencyKey = UUID()
     let editing: ChoreResponse?
+    /// New chores can be saved offline and sent later; edits need the server.
+    var worksOffline: Bool { editing == nil && offline != nil }
     var timeZoneIdentifier: String { editing?.schedule?.timeZoneIdentifier ?? TimeZone.current.identifier }
     var canAssign: Bool { household.me.householdRole.permissions.contains(.choreAssignMember) || editing == nil }
 
@@ -42,10 +48,12 @@ final class CreateChoreViewModel {
         return eligible.count - (mustExcludeSelf ? 1 : 0)
     }
 
-    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestionResponse? = nil, editing: ChoreResponse? = nil) {
+    init(household: HouseholdResponse, repository: any ChoreRepositoryProtocol, suggestion: ChoreSuggestionResponse? = nil,
+         editing: ChoreResponse? = nil, offline: OfflineChoreActions? = nil) {
         self.editing = editing
         self.household = household
         self.repository = repository
+        self.offline = offline
         if let editing {
             title = editing.title
             description = editing.description ?? ""
@@ -103,6 +111,16 @@ final class CreateChoreViewModel {
         isCreating = true
         errorMessage = nil
         defer { isCreating = false }
+
+        // A new chore can be made offline; edits need the server.
+        if let offline, offline.isOffline {
+            guard editing == nil else { return }
+            await offline.create(request, in: household)
+            savedOffline = true
+            creationSucceeded = true
+            return
+        }
+
         do {
             if let editing {
                 let update = UpdateChoreRequest(chore: editing, form: request)

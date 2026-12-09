@@ -4,28 +4,20 @@ import Observation
 @Observable
 @MainActor
 final class ChoreDetailViewModel {
-    private(set) var chore: ChoreResponse?
-    private(set) var isLoading = false
     private(set) var isStarting = false
     var errorMessage: String?
-    private(set) var household: HouseholdResponse?
     private(set) var isActing = false
-    private(set) var recent: [ChoreHistoryEntryResponse] = []
-    private(set) var total = 0
     private(set) var actionPath: String?
     private(set) var notice: String?
     private(set) var mutationCount = 0
-    private var loadedRevision: Int?
-    private var loadToken = UUID()
     private var needsRefresh = false
 
     func clearNotice() { notice = nil }
-    func history(page: Int) async throws -> [ChoreHistoryEntryResponse] { try await repository.history(choreId: choreId, page: page) }
+    func history(page: Int) async throws -> [ChoreHistoryEntryResponse] { try await repository.history(choreId: choreId, householdId: nil, page: page) }
 
     var isBusy: Bool { isStarting || isActing || isLoading }
     
-    @ObservationIgnored
-    private let householdRepository: any HouseholdRepositoryProtocol
+    @ObservationIgnored private let store: DataStore
     
     @ObservationIgnored private var mutationKeys: [String: UUID] = [:]
 
@@ -41,35 +33,45 @@ final class ChoreDetailViewModel {
     @ObservationIgnored private var startVersion: Int64?
     @ObservationIgnored private var startKey = UUID()
 
-    init(choreId: UUID, repository: any ChoreRepositoryProtocol, householdRepository: any HouseholdRepositoryProtocol) {
-        self.householdRepository = householdRepository
+    /// Completes and starts the chore while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
+
+    init(choreId: UUID, store: DataStore, repository: any ChoreRepositoryProtocol, offline: OfflineChoreActions? = nil) {
+        self.store = store
         self.choreId = choreId
         self.repository = repository
+        self.offline = offline
     }
 
-    func load(revision: Int? = nil) async {
-        if let revision, revision == loadedRevision { return }
+    private var summary: ChoreSummaryResponse? { store.choreSummaries.value(for: choreId) }
+    /// The chore from its detail data, or until that loads, the copy a chore list already has, so the screen
+    /// opens with its content instead of a spinner.
+    var chore: ChoreResponse? { summary?.chore ?? listedChore }
+    private var listedChore: ChoreResponse? {
+        if let chore = store.choreOverview.value(for: .all)?.first(where: { $0.id == choreId }) { return chore }
+        return store.householdChores.entries.values.lazy.compactMap { [choreId] in $0.value?.first { $0.id == choreId } }.first
+    }
+    var recent: [ChoreHistoryEntryResponse] { summary?.recent ?? [] }
+    var total: Int { summary?.total ?? 0 }
+    var household: HouseholdResponse? { chore.flatMap { store.households.value(for: $0.householdId) } }
+    var isLoading: Bool { store.choreSummaries.isLoading(choreId) }
+    /// Changes when the chore goes stale; the screen keys its refresh on it.
+    var token: Int { store.choreSummaries.token(for: choreId) }
+
+    /// Brings the chore and its household up to date, from the store when they are fresh.
+    func load(force: Bool = false) async {
         guard !isStarting && !isActing else { needsRefresh = true; return }
-        let token = UUID()
-        loadToken = token
-        isLoading = true
         errorMessage = nil
-        defer { if token == loadToken { isLoading = false } }
         do {
-            let response = try await repository.summary(choreId: choreId)
-            try Task.checkCancellation()
-            guard token == loadToken else { return }
-            chore = response.chore
-            recent = response.recent
-            total = response.total
-            let members = try await householdRepository.get(householdId: response.chore.householdId)
-            guard !Task.isCancelled, token == loadToken else { return }
-            household = members
-            loadedRevision = revision
+            let summary = force ? try await store.choreSummaries.refresh(choreId) : try await store.choreSummaries.ensureFresh(choreId)
+            try await store.households.ensureFresh(summary.chore.householdId)
+        } catch is CancellationError {
         } catch {
-            guard !Task.isCancelled, token == loadToken else { return }
-            if case APIError.notFound = error { chore = nil; household = nil }
-            if case APIError.forbidden = error { chore = nil; household = nil }
+            guard !Task.isCancelled else { return }
+            switch error {
+            case APIError.notFound, APIError.forbidden: store.choreSummaries.remove(choreId)
+            default: break
+            }
             errorMessage = error.localizedDescription
         }
     }
@@ -80,7 +82,7 @@ final class ChoreDetailViewModel {
         actionPath = nil
         if needsRefresh {
             needsRefresh = false
-            Task { await load() }
+            Task { await load(force: true) }
         }
     }
 
@@ -89,9 +91,16 @@ final class ChoreDetailViewModel {
         isStarting = true
         errorMessage = nil
         defer { finishMutation() }
+        if let offline, offline.isOffline {
+            await offline.start(chore)
+            notice = "Chore started"
+            mutationCount += 1
+            return
+        }
+
         if startVersion != chore.version { startVersion = chore.version; startKey = UUID() }
         do {
-            self.chore = try await repository.startOccurrence(choreId: choreId, version: chore.version, idempotencyKey: startKey)
+            store.apply(try await repository.startOccurrence(choreId: choreId, version: chore.version, idempotencyKey: startKey))
             notice = "Chore started"
             mutationCount += 1
         } catch is CancellationError {
@@ -111,6 +120,17 @@ final class ChoreDetailViewModel {
         case .reject(let id):
             guard chore.actions?.canReject == true, id == chore.pendingCompletion?.id else { return }
         }
+        // Completing works offline through the outbox; reviews need the server.
+        if let offline, offline.isOffline {
+            guard case .complete = action else { return }
+            isActing = true
+            defer { finishMutation() }
+            await offline.complete(chore)
+            notice = "Saved. It will sync when you're back online."
+            mutationCount += 1
+            return
+        }
+
         let request = ChoreActionRequest(version: chore.version, occurrenceVersion: chore.occurrence?.version,
                                          completionVersion: chore.pendingCompletion?.version)
         isActing = true
@@ -119,7 +139,7 @@ final class ChoreDetailViewModel {
         do {
             actionPath = action.path
             let key = try mutationKey(path: action.path, request: request)
-            self.chore = try await repository.perform(choreId: choreId, action: action, request: request, idempotencyKey: key)
+            store.apply(try await repository.perform(choreId: choreId, action: action, request: request, idempotencyKey: key))
             switch action {
             case .complete: notice = self.chore?.pendingCompletion == nil ? "Chore completed" : "Completion submitted"
             case .approve: notice = self.chore?.pendingCompletion == nil ? "Completion finalized" : "Approval recorded"
@@ -138,7 +158,7 @@ final class ChoreDetailViewModel {
         do {
             let request = UpdateChoreRequest(chore: chore, assignedMemberIds: ids)
             let key = try mutationKey(path: "update", request: request)
-            self.chore = try await repository.update(choreId: choreId, request: request, idempotencyKey: key)
+            store.apply(try await repository.update(choreId: choreId, request: request, idempotencyKey: key))
             mutationCount += 1
             return true
         } catch {

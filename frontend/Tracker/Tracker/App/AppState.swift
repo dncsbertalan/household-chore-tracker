@@ -60,6 +60,12 @@ final class AppState {
         currentUser = user
     }
 
+    /// Shows the profile saved on the device until the server's copy loads, for example after an offline launch.
+    func restoreCurrentUser(_ user: CurrentUserResponse) {
+        guard isAuthenticated, currentUser == nil else { return }
+        currentUser = user
+    }
+
     func loadCurrentUser(from repository: any CurrentUserRepositoryProtocol) async {
         guard isAuthenticated else { return }
         let revision = sessionRevision

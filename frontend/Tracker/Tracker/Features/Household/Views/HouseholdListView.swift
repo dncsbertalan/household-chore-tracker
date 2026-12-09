@@ -25,7 +25,7 @@ struct HouseholdListView: View {
                         router.navigate(to: .householdDetail(household.householdId))
                     }
                     label: {
-                        HouseholdListItemView(household: household)
+                        HouseholdListItemView(household: household, currentUserId: appState.currentUserId)
                     }
                     .buttonStyle(.plain)
                 }
@@ -33,6 +33,7 @@ struct HouseholdListView: View {
             .padding()
         }
         .frame(maxWidth: .infinity)
+        .background(Theme.Colors.groupedBackground)
         .navigationTitle("household.households")
         .smoothScrollEdges()
         .overlay {
@@ -48,6 +49,7 @@ struct HouseholdListView: View {
                     Label("invitation.list.inbox", systemImage: "tray")
                 }
                 .badge(viewModel.householdInvitations.count)
+                .disabled(!appState.isOnline)
                 .accessibilityIdentifier("invitationInbox")
             }
             
@@ -58,13 +60,18 @@ struct HouseholdListView: View {
                 } label: {
                     Label("household.create", systemImage: "plus")
                 }
+                // Households are made and joined on the server.
+                .disabled(!appState.isOnline)
                 .accessibilityIdentifier("addHousehold")
             }
         }
-        .task(id: container.serverEvents.householdRevision) {
+        .safeAreaInset(edge: .bottom) {
+            OfflineStatusPill(isOnline: appState.isOnline, pendingCount: container.offlineSync.pendingCount)
+        }
+        .task(id: viewModel.summariesToken) {
             await viewModel.loadSummaries()
         }
-        .task(id: container.serverEvents.invitationRevision) {
+        .task(id: viewModel.invitationsToken) {
             await viewModel.loadInvitations()
         }
         .onChange(of: router.sheet) { oldValue, newValue in
@@ -73,7 +80,7 @@ struct HouseholdListView: View {
             }
         }
         .refreshable {
-            await viewModel.load()
+            await viewModel.load(force: true)
         }
         .alert("Unable to load households", isPresented: Binding(
             get: { viewModel.summariesErrorMessage != nil },
@@ -94,10 +101,7 @@ private let previewAppState: AppState = {
 
 #Preview {
     NavigationStack {
-        HouseholdListView(viewModel: HouseholdsViewModel(
-            householdRepository: PreviewHouseholdRepository(),
-            householdInvitationRepository: PreviewHouseholdInvitationRepository()
-        ))
+        HouseholdListView(viewModel: HouseholdsViewModel(store: .preview()))
     }
     .environment(HouseholdRouter())
     .environment(previewAppState)

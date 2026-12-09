@@ -12,6 +12,8 @@ enum HouseholdRoute: Hashable {
     case choreDetail(_ choreId: UUID)
     case householdRoles(_ householdId: UUID)
     case householdSettings(_ householdId: UUID)
+    /// Every chore of a household, active and done, opened from "See all" on the household screen.
+    case householdChores(_ householdId: UUID)
     case invitations
     case householdDetail(_ householdId: UUID)
     case householdMemberDetails(_ member: HouseholdMemberResponse, isCurrentUser: Bool)

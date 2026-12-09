@@ -11,39 +11,43 @@ import Observation
 @Observable
 @MainActor
 final class HouseholdInvitationListViewModel {
-    private(set) var householdInvitations: [HouseholdInvitationResponse] = []
 
     private(set) var processingInvitationIDs: Set<UUID> = []
     private var completedInvitationIDs: Set<UUID> = []
     private var acceptKeys: [UUID: UUID] = [:]
     private var declineKeys: [UUID: UUID] = [:]
 
-    private var invitationLoad = UUID()
-    private(set) var isLoading = false
+    /// The last load failed; the list may be stale or empty.
+    private(set) var loadFailed = false
     var errorMessage: String?
     
     @ObservationIgnored
     private let householdInvitationRepository: any HouseholdInvitationRepositoryProtocol
-    
-    init(householdInvitationRepository: any HouseholdInvitationRepositoryProtocol) {
+    @ObservationIgnored private let store: DataStore
+
+    init(store: DataStore, householdInvitationRepository: any HouseholdInvitationRepositoryProtocol) {
+        self.store = store
         self.householdInvitationRepository = householdInvitationRepository
     }
 
-    func load() async {
-        let request = UUID()
-        invitationLoad = request
-        
-        errorMessage = nil
-        isLoading = true
-        defer { if invitationLoad == request { isLoading = false } }
+    /// The inbox, without invitations answered here: a response from before the answer must not bring them back.
+    var householdInvitations: [HouseholdInvitationResponse] {
+        (store.invitationInbox.value(for: .all) ?? []).filter { !completedInvitationIDs.contains($0.id) }
+    }
+    var isLoading: Bool { store.invitationInbox.isLoading(.all) }
+    /// Whether the inbox has been fetched at least once, so an empty state isn't shown before the first answer.
+    var hasLoaded: Bool { store.invitationInbox.value(for: .all) != nil }
+    var token: Int { store.invitationInbox.token(for: .all) }
 
+    func load(force: Bool = false) async {
+        errorMessage = nil
         do {
-            let invitations = try await householdInvitationRepository.getAllCurrentlyActive()
-            guard !Task.isCancelled, invitationLoad == request else { return }
-            householdInvitations = invitations.filter { !completedInvitationIDs.contains($0.id) }
+            if force { try await store.invitationInbox.refresh(.all) } else { try await store.invitationInbox.ensureFresh(.all) }
+            loadFailed = false
         } catch is CancellationError {
         } catch {
-            guard !Task.isCancelled, invitationLoad == request else { return }
+            guard !Task.isCancelled else { return }
+            loadFailed = true
             errorMessage = error.localizedDescription
         }
     }
@@ -78,7 +82,7 @@ final class HouseholdInvitationListViewModel {
             }
             
             completedInvitationIDs.insert(invitation.id)
-            householdInvitations.removeAll { $0.id == invitation.id }
+            store.invitationInbox.update(.all) { $0.removeAll { $0.id == invitation.id } }
             acceptKeys[invitation.id] = nil
             declineKeys[invitation.id] = nil
         } catch is CancellationError {

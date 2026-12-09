@@ -9,15 +9,17 @@ import SwiftUI
 
 struct HouseholdMemberDetailView: View {
     @Environment(\.container) private var container
+    @Environment(AppState.self) private var appState
     @State private var showsNicknameEditor = false
     @State private var viewModel: HouseholdMemberDetailViewModel
-    @State private var chores: [ChoreResponse]?
     private var member: HouseholdMemberResponse { viewModel.member }
     let isCurrentUser: Bool
     
-    init(member: HouseholdMemberResponse, isCurrentUser: Bool, repository: any HouseholdRepositoryProtocol) {
+    private var chores: [ChoreResponse]? { viewModel.chores }
+
+    init(member: HouseholdMemberResponse, isCurrentUser: Bool, store: DataStore, repository: any HouseholdRepositoryProtocol) {
         self.isCurrentUser = isCurrentUser
-        _viewModel = State(initialValue: HouseholdMemberDetailViewModel(member: member, repository: repository))
+        _viewModel = State(initialValue: HouseholdMemberDetailViewModel(member: member, store: store, repository: repository))
     }
     
     var body: some View {
@@ -37,7 +39,7 @@ struct HouseholdMemberDetailView: View {
             
             // MARK: Role
             Section {
-                if viewModel.canAssignRole {
+                if viewModel.canAssignRole && appState.isOnline {
                     NavigationLink {
                         HouseholdMemberRolePickerView(viewModel: viewModel)
                     }
@@ -63,8 +65,8 @@ struct HouseholdMemberDetailView: View {
                     }
                     ForEach(chores) { chore in
                         NavigationLink {
-                            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: chore.id, repository: container.choreRepository,
-                                                                            householdRepository: container.householdRepository))
+                            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: chore.id, store: container.store, repository: container.choreRepository,
+                                                                            offline: container.offlineChoreActions))
                         } label: {
                             ChoreRow(chore: chore)
                         }
@@ -78,19 +80,19 @@ struct HouseholdMemberDetailView: View {
                 Text("Chores with no one assigned can be done by anyone and aren't listed here.")
             }
         }
-        .task(id: container.serverEvents.choreRevision) { await loadChores() }
+        .task(id: viewModel.choresToken) { await viewModel.loadChores() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsNicknameEditor = true } label: {
                     Label("Edit nickname", systemImage: "pencil")
                 }
-                .disabled(viewModel.isLoading || viewModel.isSaving)
+                .disabled(viewModel.isLoading || viewModel.isSaving || !appState.isOnline)
             }
         }
         .sheet(isPresented: $showsNicknameEditor) {
             HouseholdMemberNicknameView(viewModel: viewModel)
         }
-        .task { await viewModel.load() }
+        .task(id: viewModel.householdToken) { await viewModel.load() }
         .alert("Unable to load member", isPresented: Binding(
             get: { viewModel.errorMessage != nil && !showsNicknameEditor },
             set: { if !$0 { viewModel.errorMessage = nil } }
@@ -103,14 +105,6 @@ struct HouseholdMemberDetailView: View {
             .smoothScrollEdges()
     }
     
-    private func loadChores() async {
-        guard let all = try? await container.choreRepository.getAll(householdId: member.householdId) else {
-            if chores == nil { chores = [] }
-            return
-        }
-        chores = all.filter { $0.assignedMemberIds.contains(member.id) || $0.occurrence?.assignedMemberIds?.contains(member.id) == true }
-    }
-
     private var roleLabel: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text("Role").font(.subheadline).foregroundStyle(.secondary)
@@ -121,7 +115,9 @@ struct HouseholdMemberDetailView: View {
 
 #Preview {
     NavigationStack {
-        HouseholdMemberDetailView(member: PreviewHouseholdRepository.mockedData[0].members[0], isCurrentUser: true, repository: PreviewHouseholdRepository())
+        HouseholdMemberDetailView(member: PreviewHouseholdRepository.mockedData[0].members[0], isCurrentUser: true,
+                                  store: DependencyContainer.mock().store, repository: PreviewHouseholdRepository())
     }
     .environment(\.container, DependencyContainer.mock())
+    .environment(AppState())
 }

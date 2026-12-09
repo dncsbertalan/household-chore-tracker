@@ -7,14 +7,14 @@
 
 import Foundation
 
-nonisolated struct HouseholdResponse: Decodable, Identifiable, Sendable, Hashable {
+nonisolated struct HouseholdResponse: Codable, Identifiable, Sendable, Hashable {
     let householdId: UUID
     let name: String
     let description: String?
-    let members: [HouseholdMemberResponse]
+    var members: [HouseholdMemberResponse]
     let roles: [HouseholdRoleResponse]
     let owner: HouseholdMemberResponse
-    let me: HouseholdMemberResponse
+    var me: HouseholdMemberResponse
     let createdAt: Date
     /// Sent back when editing or deleting the household, so stale changes are rejected.
     var version: Int64 = 0

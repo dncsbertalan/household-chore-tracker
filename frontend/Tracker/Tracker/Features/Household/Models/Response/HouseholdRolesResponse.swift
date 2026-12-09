@@ -1,10 +1,10 @@
 import Foundation
 
-nonisolated struct HouseholdRolesResponse: Decodable, Sendable {
+nonisolated struct HouseholdRolesResponse: Codable, Sendable {
     let household: HouseholdResponse
     let actions: Actions
     
-    struct Actions: Decodable, Sendable {
+    struct Actions: Codable, Sendable {
         let canView: Bool
         let canUpdate: Bool
         var canCreate = false

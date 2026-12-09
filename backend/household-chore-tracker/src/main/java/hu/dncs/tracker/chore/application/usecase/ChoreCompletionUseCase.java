@@ -19,6 +19,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import static hu.dncs.tracker.household.domain.model.HouseholdPermission.*;
 
@@ -38,6 +39,9 @@ public class ChoreCompletionUseCase {
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final ChoreActionPolicy policy;
+
+    /** How far ahead of the server a device clock may run when it reports an offline completion. */
+    private static final Duration CLOCK_SKEW = Duration.ofMinutes(2);
 
     public ChoreDetails start(UUID id, ChoreActionCommand command, UUID userId) {
         var chore = lock(id);
@@ -65,11 +69,14 @@ public class ChoreCompletionUseCase {
         requireVersion(chore.getVersion(), command.version());
         requireVersion(current.getVersion(), command.occurrenceVersion());
         if (!current.isEditable()) throw conflict();
-        var now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        var submission = completions.save(new ChoreCompletion(occurrenceId, actor.getHouseholdMemberId(), now, current.getRequiredApprovalCount()));
+
+        var completedAt = completionTime(command.completedAt(), current);
+        var submission = completions.save(new ChoreCompletion(occurrenceId, actor.getHouseholdMemberId(), completedAt,
+                current.getRequiredApprovalCount()));
         current.submitCompletion(current.getRequiredApprovalCount() > 0, actor.getHouseholdMemberId());
-        if (submission.getStatus() == ChoreCompletionStatus.APPROVED) createSuccessor(chore, current, now, actor);
-        chore.recordActivity(actor.getHouseholdMemberId(), now);
+        if (submission.getStatus() == ChoreCompletionStatus.APPROVED) createSuccessor(chore, current, completedAt, actor);
+
+        chore.recordActivity(actor.getHouseholdMemberId(), completedAt);
         chores.flush();
         publishCompletion(chore, current, submission, userId);
         return getChore.execute(id, userId);
@@ -145,6 +152,27 @@ public class ChoreCompletionUseCase {
         } catch (DateTimeException | ArithmeticException e) {
             throw new InvalidChoreException("The recurrence dates exceed the supported range.");
         }
+    }
+
+    /**
+     * When the completion happened: the client's time for a completion recorded offline, otherwise now.
+     * A time later than the server's clock allows is rejected; a device running slightly ahead is clamped to now.
+     * A time before the occurrence existed on the server is moved up to that moment, because an occurrence created
+     * by the same offline sync only exists from the sync onwards.
+     */
+    private Instant completionTime(Instant requested, ChoreOccurrence occurrence) {
+        var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        if (requested == null) return now;
+
+        var completedAt = requested.truncatedTo(ChronoUnit.MICROS);
+        if (completedAt.isAfter(now.plus(CLOCK_SKEW))) {
+            throw new InvalidChoreException("The completion time cannot be in the future.");
+        }
+
+        var started = occurrence.getCreatedAt();
+        if (started != null && completedAt.isBefore(started)) completedAt = started;
+
+        return completedAt.isAfter(now) ? now : completedAt;
     }
 
     private Chore lock(UUID id) { return writeLock.chore(id); }

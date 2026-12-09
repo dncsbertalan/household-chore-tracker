@@ -19,6 +19,7 @@ struct ChoreCompletionHistoryView: View {
             }
         }
         .navigationTitle("Completion history")
+        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
     }
 }

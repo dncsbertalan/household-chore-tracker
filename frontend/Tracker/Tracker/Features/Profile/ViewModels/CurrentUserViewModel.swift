@@ -27,11 +27,24 @@ final class CurrentUserViewModel {
     
     @ObservationIgnored
     private let appState: AppState
+    /// The user's offline data, deleted on sign-out.
+    @ObservationIgnored
+    private let offlineSync: OfflineSync?
 
-    init(userRepository: any CurrentUserRepositoryProtocol, authService: any AuthenticationServiceProtocol, appState: AppState) {
+    /// Offline changes that haven't reached the server; signing out now would lose them.
+    var pendingChangeCount: Int { offlineSync?.pendingCount ?? 0 }
+
+    init(userRepository: any CurrentUserRepositoryProtocol, authService: any AuthenticationServiceProtocol, appState: AppState,
+         offlineSync: OfflineSync? = nil) {
         self.userRepository = userRepository
         self.authService = authService
         self.appState = appState
+        self.offlineSync = offlineSync
+    }
+
+    /// Tries to send waiting offline changes before the user signs out.
+    func syncPendingChanges() async {
+        await offlineSync?.syncNow()
     }
     
     private(set) var isUploading = false
@@ -78,6 +91,9 @@ final class CurrentUserViewModel {
         do {
             try await authService.logout()
             try Task.checkCancellation()
+
+            // Saved data and unsent changes belong to this account only.
+            await offlineSync?.discardAndClose()
             
             // Update global application state
             appState.authenticationEnded()

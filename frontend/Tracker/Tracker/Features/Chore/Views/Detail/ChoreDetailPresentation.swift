@@ -73,6 +73,14 @@ enum ChoreDetailAction: Hashable {
         }
     }
 
+    /// Whether the action can be saved offline and sent later. Approving and requesting changes need the server.
+    var worksOffline: Bool {
+        switch self {
+        case .start, .complete: true
+        case .approve, .reject: false
+        }
+    }
+
     var mutation: ChoreAction? {
         switch self {
         case .start: nil

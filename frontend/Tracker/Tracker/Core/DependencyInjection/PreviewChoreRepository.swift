@@ -13,7 +13,18 @@ nonisolated struct PreviewChoreRepository: ChoreRepositoryProtocol {
         return try await .init(chore: get(choreId: choreId), recent: [], total: 0)
     }
 
-    func history(choreId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] { [] }
+    func history(choreId: UUID?, householdId: UUID?, page: Int) async throws -> [ChoreHistoryEntryResponse] {
+        guard let householdId, page == 0 else { return [] }
+        let members = PreviewHouseholdRepository.mockedData[0].members
+        let titles = ["Water the basil", "Take out the recycling", "Run the dishwasher", "Clean the windows", "Replace the filter"]
+        return titles.enumerated().map { index, title in
+            let member = members[index % members.count]
+            return ChoreHistoryEntryResponse(choreId: UUID(), completionId: UUID(),
+                                             memberName: member.nickname ?? "\(member.firstName) \(member.lastName)",
+                                             householdId: householdId, memberId: member.id, title: title,
+                                             submittedAt: .now.addingTimeInterval(-Double(index * index) * 86_400 - 3_600))
+        }
+    }
 
     func statistics(householdId: UUID, timeZone: String) async throws -> ChoreStatisticsResponse {
         .init(firstWeek: "2026-10-12", buckets: [])
@@ -41,8 +52,15 @@ nonisolated struct PreviewChoreRepository: ChoreRepositoryProtocol {
     }
 
     func getAll(householdId: UUID) async throws -> [ChoreResponse] {
-        [ChoreResponse(choreId: UUID(), householdId: householdId, title: "Wash dishes", description: "Clean up after dinner."),
-         ChoreResponse(choreId: UUID(), householdId: householdId, title: "Take out the recycling", description: nil)]
+        let members = PreviewHouseholdRepository.mockedData[0].members
+        return try await overview().enumerated().map { index, chore in
+            var chore = chore
+            if index % 2 == 0, let member = members.first {
+                chore.assignedMemberIds = [member.id]
+                chore.assignedMembers = [member]
+            }
+            return chore
+        }
     }
 
     func get(choreId: UUID) async throws -> ChoreResponse {

@@ -157,6 +157,12 @@ class ChoreCompletionIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4));
         mvc.perform(get("/api/v1/chores/history").param("choreId", UUID.randomUUID().toString()).with(auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/v1/chores/history").param("householdId", f.household.toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].householdId").value(f.household.toString()))
+                .andExpect(jsonPath("$[0].memberName").isNotEmpty());
+        mvc.perform(get("/api/v1/chores/history").param("householdId", UUID.randomUUID().toString()).with(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
     }
 
     @Test void statisticsCountOnlyFinalizedWorkInTheSelectedHousehold() throws Exception {
@@ -168,7 +174,11 @@ class ChoreCompletionIntegrationTests {
         mvc.perform(get(path).param("timeZone", "Europe/Budapest").with(auth)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.buckets[0].weekIndex").value(7))
                 .andExpect(jsonPath("$.buckets[0].undated").value(1))
-                .andExpect(jsonPath("$.buckets[0].onTime").value(0));
+                .andExpect(jsonPath("$.buckets[0].onTime").value(0))
+                .andExpect(jsonPath("$.buckets[0].late").value(0))
+                .andExpect(jsonPath("$.buckets[0].choreId").value(f.id.toString()))
+                .andExpect(jsonPath("$.buckets[0].title").isString())
+                .andExpect(jsonPath("$.firstWeek").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}")));
         mvc.perform(get(path).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString())))).andExpect(status().isForbidden());
     }
 
@@ -324,6 +334,82 @@ class ChoreCompletionIntegrationTests {
                 && "Complete User".equals(view(e).actorName()) && f.id.equals(view(e).choreId())));
         verify(publisher, never()).send(eq(f.user), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED));
         verify(publisher, never()).send(eq(f.reviewer2), argThat(e -> e.type() == ServerEvent.Type.CHORE_ASSIGNED));
+    }
+
+    @Test void offlineCompletionKeepsTheTimeItHappened() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 0);
+        var original = active(f);
+        startOccurrenceAt(original, clock.instant().minus(Duration.ofDays(1)));
+
+        var completedAt = clock.instant().minus(Duration.ofHours(3));
+        var done = decode(sendCompletion(f, original, completedAt, UUID.randomUUID()).andExpect(status().isOk()).andReturn());
+
+        assertThat(done.completions().getFirst().submittedAt()).isEqualTo(completedAt);
+    }
+
+    @Test void offlineCompletionInTheFutureIsRejected() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 0);
+        var original = active(f);
+
+        sendCompletion(f, original, clock.instant().plus(Duration.ofHours(1)), UUID.randomUUID())
+                .andExpect(status().isBadRequest());
+
+        assertThat(detail(f, f.user).completions()).isEmpty();
+    }
+
+    @Test void offlineCompletionSlightlyAheadOfTheServerIsClampedToNow() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 0);
+        var original = active(f);
+        startOccurrenceAt(original, clock.instant().minus(Duration.ofDays(1)));
+
+        var done = decode(sendCompletion(f, original, clock.instant().plusSeconds(30), UUID.randomUUID())
+                .andExpect(status().isOk()).andReturn());
+
+        assertThat(done.completions().getFirst().submittedAt()).isEqualTo(clock.instant());
+    }
+
+    @Test void offlineCompletionBeforeTheOccurrenceStartedIsMovedToItsStart() throws Exception {
+        var f = fixture(ChoreCreationPattern.ONCE, 0);
+        var original = active(f);
+        var started = clock.instant().minus(Duration.ofHours(2));
+        startOccurrenceAt(original, started);
+
+        var done = decode(sendCompletion(f, original, started.minus(Duration.ofHours(5)), UUID.randomUUID())
+                .andExpect(status().isOk()).andReturn());
+
+        assertThat(done.completions().getFirst().submittedAt()).isEqualTo(started);
+    }
+
+    @Test void replayedOfflineCompletionReturnsTheFirstResultWithoutCompletingTwice() throws Exception {
+        var f = fixture(ChoreCreationPattern.FIXED, 0);
+        var original = active(f);
+        startOccurrenceAt(original, clock.instant().minus(Duration.ofDays(1)));
+        var completedAt = clock.instant().minus(Duration.ofHours(1));
+        var key = UUID.randomUUID();
+
+        var first = decode(sendCompletion(f, original, completedAt, key).andExpect(status().isOk()).andReturn());
+        clock.now.set(clock.instant().plus(Duration.ofDays(6)));
+        var replay = decode(sendCompletion(f, original, completedAt, key).andExpect(status().isOk()).andReturn());
+
+        assertThat(replay).isEqualTo(first);
+        assertThat(detail(f, f.user).completions()).hasSize(1);
+    }
+
+    /** Moves the occurrence's server-side creation time (stored as UTC), which Hibernate stamps from the real clock. */
+    private void startOccurrenceAt(ChoreResponse response, Instant started) {
+        jdbc.update("update chore_occurrence set created_at = ? where chore_occurrence_id = ?",
+                LocalDateTime.ofInstant(started, ZoneOffset.UTC), response.occurrence().choreOccurrenceId());
+    }
+
+    private ResultActions sendCompletion(Fixture f, ChoreResponse response, Instant completedAt, UUID key) throws Exception {
+        var base = request(response);
+        var body = new ChoreActionRequest(base.version(), base.occurrenceVersion(), base.completionVersion(), completedAt);
+
+        return mvc.perform(post(path(f) + "/occurrences/" + response.occurrence().choreOccurrenceId() + "/complete")
+                .with(jwt().jwt(j -> j.subject(f.user.toString())))
+                .header("Idempotency-Key", key)
+                .contentType(APPLICATION_JSON)
+                .content(mapper.writeValueAsString(body)));
     }
 
     private ActivityView view(ServerEvent<?> event) { return mapper.convertValue(event.payload(), ActivityView.class); }

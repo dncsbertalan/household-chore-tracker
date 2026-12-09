@@ -24,6 +24,7 @@ struct HouseholdRolesView: View {
             }
         }
         .navigationTitle("Household roles")
+        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
         .toolbar {
             if viewModel.canCreate {
@@ -40,8 +41,8 @@ struct HouseholdRolesView: View {
                 ProgressView()
             }
         }
-        .task { await viewModel.load() }
-        .refreshable { await viewModel.load() }
+        .task(id: viewModel.token) { await viewModel.load() }
+        .refreshable { await viewModel.load(force: true) }
         .alert("Unable to load roles", isPresented: Binding(
             get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }
         )) {
@@ -54,7 +55,7 @@ struct HouseholdRolesView: View {
 #Preview {
     NavigationStack {
         HouseholdRolesView(viewModel: HouseholdRolesViewModel(
-            householdId: PreviewHouseholdRepository.mockedData[0].id, repository: PreviewHouseholdRoleRepository()
+            householdId: PreviewHouseholdRepository.mockedData[0].id, store: DependencyContainer.mock().store, repository: PreviewHouseholdRoleRepository()
         ))
     }
 }

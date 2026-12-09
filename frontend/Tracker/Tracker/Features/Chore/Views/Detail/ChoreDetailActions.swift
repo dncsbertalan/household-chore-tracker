@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Floating controls at the bottom of the chore detail screen: the success notice, review status and the primary actions.
-/// It floats over the content instead of reserving a bar in the safe area, so it only takes the space its controls need.
-struct ChoreDetailActionBar: View {
+/// The last part of the chore detail screen: the success notice, review status and the actions the user can take.
+/// It scrolls with the rest of the content, after the recent completions.
+struct ChoreDetailActions: View {
     let detail: ChoreDetailPresentation
     /// The completion a notification asked the user to review, if the screen was opened from one.
     let requestedApproval: UUID?
@@ -15,6 +15,9 @@ struct ChoreDetailActionBar: View {
     let onAction: (ChoreDetailAction) -> Void
 
     private var actions: [ChoreDetailAction] { detail.actions(requestedApproval: requestedApproval) }
+    /// Starting and completing work offline; reviews wait for the connection.
+    private func isAvailable(_ action: ChoreDetailAction) -> Bool { isOnline || action.worksOffline }
+    private var hasBlockedAction: Bool { actions.contains { !isAvailable($0) } }
     private var pending: ChoreResponse.Completion? { detail.chore.pendingCompletion }
 
     /// The user could act, but the current occurrence belongs to someone else.
@@ -28,30 +31,28 @@ struct ChoreDetailActionBar: View {
 
     /// Whether there is any text to show above the buttons.
     private var hasInfo: Bool {
-        notice != nil || !isOnline || requestedApproval != nil || pending != nil || isAssignedElsewhere || requiresApproval
+        notice != nil || hasBlockedAction || requestedApproval != nil || pending != nil || isAssignedElsewhere || requiresApproval
     }
 
     var body: some View {
         if hasInfo || !actions.isEmpty {
-            VStack(spacing: Theme.Spacing.sm) {
+            VStack(spacing: Theme.Spacing.md) {
                 if hasInfo { info }
                 ForEach(actions, id: \.self) { action in
                     ChoreDetailActionButton(action: action, isRunning: isRunning(action)) { onAction(action) }
-                        .disabled(isBusy || !isOnline)
+                        .disabled(isBusy || !isAvailable(action))
                 }
             }
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.bottom, Theme.Spacing.sm)
         }
     }
 
-    /// Notice and status lines, on glass so they stay readable over the content scrolling underneath.
+    /// Notice and status lines on a card above the buttons.
     private var info: some View {
         VStack(spacing: Theme.Spacing.xs) {
             if let notice {
                 ChoreCompletionNotice(notice: notice, chore: detail.chore, onDismiss: onDismissNotice)
             }
-            if !isOnline { Label("Offline", systemImage: "wifi.slash") }
+            if hasBlockedAction { OfflineFootnote() }
             status
             if requiresApproval {
                 Text("Your completion will require approval.")
@@ -60,10 +61,8 @@ struct ChoreDetailActionBar: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.vertical, Theme.Spacing.sm)
         .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.CornerRadius.xl))
+        .cardStyle()
     }
 
     @ViewBuilder private var status: some View {

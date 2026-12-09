@@ -22,11 +22,13 @@ struct ChoreRowPermissions {
 extension View {
     /// Adds swipe-left and touch-and-hold actions to a chore row: start or complete, edit and delete.
     /// Only the actions the user may take are shown. A full swipe runs the start or complete action.
-    func choreRowActions(_ permissions: ChoreRowPermissions, isEnabled: Bool = true,
+    /// Starting and completing also work offline; editing and deleting wait until `isOnline`.
+    func choreRowActions(_ permissions: ChoreRowPermissions, isEnabled: Bool = true, isOnline: Bool = true,
                          onQuickAction: @escaping () -> Void,
                          onEdit: @escaping () -> Void,
                          onDelete: @escaping () -> Void) -> some View {
-        swipeActions(edge: .trailing, allowsFullSwipe: permissions.hasQuickAction) {
+        let canChange = isEnabled && isOnline
+        return swipeActions(edge: .trailing, allowsFullSwipe: permissions.hasQuickAction) {
             if permissions.hasQuickAction {
                 Button(action: onQuickAction) { quickLabel(permissions) }
                     .tint(Theme.Colors.success)
@@ -35,12 +37,12 @@ extension View {
             if permissions.canDelete {
                 Button(action: onDelete) { Label("Delete", systemImage: "trash") }
                     .tint(Theme.Colors.danger)
-                    .disabled(!isEnabled)
+                    .disabled(!canChange)
             }
             if permissions.canEdit {
                 Button(action: onEdit) { Label("Edit", systemImage: "pencil") }
                     .tint(Theme.Colors.info)
-                    .disabled(!isEnabled)
+                    .disabled(!canChange)
             }
         }
         .contextMenu {
@@ -48,11 +50,14 @@ extension View {
                 Button(action: onQuickAction) { quickLabel(permissions) }.disabled(!isEnabled)
             }
             if permissions.canEdit {
-                Button("Edit chore", systemImage: "pencil", action: onEdit).disabled(!isEnabled)
+                Button("Edit chore", systemImage: "pencil", action: onEdit).disabled(!canChange)
             }
             if permissions.canDelete {
                 Divider()
-                Button("Delete chore", systemImage: "trash", role: .destructive, action: onDelete).disabled(!isEnabled)
+                Button("Delete chore", systemImage: "trash", role: .destructive, action: onDelete).disabled(!canChange)
+            }
+            if !isOnline && (permissions.canEdit || permissions.canDelete) {
+                Text("Available when you're back online")
             }
         }
     }

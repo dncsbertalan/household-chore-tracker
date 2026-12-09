@@ -14,10 +14,7 @@ struct HouseholdTabView: View {
     
     var body: some View {
         NavigationStack(path: $router.path) {
-            HouseholdListView(viewModel: HouseholdsViewModel(
-                householdRepository: container.householdRepository,
-                householdInvitationRepository: container.householdInvitationRepository
-            ))
+            HouseholdListView(viewModel: HouseholdsViewModel(store: container.store))
                 .navigationDestination(for: HouseholdRoute.self) { route in
                     destination(for: route)
                 }
@@ -42,20 +39,29 @@ struct HouseholdTabView: View {
     private func destination(for route: HouseholdRoute) -> some View {
         switch route {
         case .householdRoles(let householdId):
-            HouseholdRolesView(viewModel: HouseholdRolesViewModel(householdId: householdId, repository: container.householdRoleRepository))
+            HouseholdRolesView(viewModel: HouseholdRolesViewModel(householdId: householdId, store: container.store, repository: container.householdRoleRepository))
         case .householdSettings(let householdId):
-            HouseholdSettingsView(viewModel: HouseholdSettingsViewModel(householdId: householdId,
+            HouseholdSettingsView(viewModel: HouseholdSettingsViewModel(householdId: householdId, store: container.store,
                 repository: container.householdRepository, invitationRepository: container.householdInvitationRepository))
+        case .householdChores(let householdId):
+            HouseholdChoreListView(viewModel: HouseholdDetailViewModel(householdId: householdId, store: container.store,
+                choreRepository: container.choreRepository, offline: container.offlineChoreActions))
         case .choreDetail(let choreId):
-            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId, repository: container.choreRepository, householdRepository: container.householdRepository))
+            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: choreId, store: container.store, repository: container.choreRepository,
+                                                            offline: container.offlineChoreActions))
         case .createChore(let household):
-            CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository))
+            CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository,
+                                                            offline: container.offlineChoreActions))
         case .invitations:
-            HouseholdInvitationListView(viewModel: HouseholdInvitationListViewModel(householdInvitationRepository: container.householdInvitationRepository))
+            HouseholdInvitationListView(viewModel: HouseholdInvitationListViewModel(store: container.store,
+                householdInvitationRepository: container.householdInvitationRepository))
         case .householdDetail(let householdId):
-            HouseholdDetailView(viewModel: HouseholdDetailViewModel(householdId: householdId, householdRepository: container.householdRepository, choreRepository: container.choreRepository))
+            HouseholdDetailView(viewModel: HouseholdDetailViewModel(householdId: householdId, store: container.store,
+                                                                    choreRepository: container.choreRepository,
+                                                                    offline: container.offlineChoreActions))
         case .householdMemberDetails(let member, let isCurrentUser):
-            HouseholdMemberDetailView(member: member, isCurrentUser: isCurrentUser, repository: container.householdRepository)
+            HouseholdMemberDetailView(member: member, isCurrentUser: isCurrentUser, store: container.store,
+                                      repository: container.householdRepository)
         }
     }
     
@@ -64,7 +70,8 @@ struct HouseholdTabView: View {
         NavigationStack {
             switch sheet {
             case .createChore(let household):
-                CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository), showsCancel: true)
+                CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository,
+                                                                offline: container.offlineChoreActions), showsCancel: true)
             case .assistedChore(let household):
                 ChoreAssistanceView(viewModel: ChoreAssistanceViewModel(household: household, repository: container.choreSuggestionRepository),
                                     choreRepository: container.choreRepository)

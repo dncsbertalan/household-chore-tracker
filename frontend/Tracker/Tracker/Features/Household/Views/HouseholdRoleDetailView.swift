@@ -85,7 +85,7 @@ extension HouseholdRoleDetailView {
 
 private struct HouseholdRoleDetailPreview: View {
     @State private var viewModel = HouseholdRolesViewModel(
-        householdId: PreviewHouseholdRepository.mockedData[0].id,
+        householdId: PreviewHouseholdRepository.mockedData[0].id, store: DependencyContainer.mock().store,
         repository: PreviewHouseholdRoleRepository()
     )
 

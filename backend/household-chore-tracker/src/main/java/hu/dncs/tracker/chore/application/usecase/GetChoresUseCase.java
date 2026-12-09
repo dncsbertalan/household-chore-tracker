@@ -74,8 +74,9 @@ public class GetChoresUseCase {
     }
 
 
-    public List<ChoreHistoryEntry> history(UUID userId, UUID choreId, int page) {
-        return completions.history(userId, choreId, org.springframework.data.domain.PageRequest.of(page, 50));
+    /** Approved completions visible to the user, newest first, optionally narrowed to one chore or one household. */
+    public List<ChoreHistoryEntry> history(UUID userId, UUID choreId, UUID householdId, int page) {
+        return completions.history(userId, choreId, householdId, org.springframework.data.domain.PageRequest.of(page, 50));
     }
 
     private final java.time.Clock clock;

@@ -39,7 +39,7 @@ public class GetChoreUseCase {
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Summary summary(UUID id, UUID userId) {
         var detail = read(id, userId, true);
-        return new Summary(detail, completions.history(userId, id, org.springframework.data.domain.PageRequest.of(0, 3)),
+        return new Summary(detail, completions.history(userId, id, null, org.springframework.data.domain.PageRequest.of(0, 3)),
                 completions.countFinalized(id));
     }
 

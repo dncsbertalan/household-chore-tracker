@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ChoreHistoryEntryResponse: Decodable, Identifiable, Sendable {
+nonisolated struct ChoreHistoryEntryResponse: Codable, Identifiable, Sendable {
     let choreId: UUID
     let completionId: UUID
     let memberName: String

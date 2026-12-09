@@ -1,6 +1,6 @@
 package hu.dncs.tracker.chore.api.web;
 
-import hu.dncs.tracker.chore.application.model.ChoreSuggestion;
+import hu.dncs.tracker.chore.api.web.response.ChoreSuggestionResponse;
 import hu.dncs.tracker.chore.application.usecase.SuggestChoreUseCase;
 import hu.dncs.tracker.identity.api.web.CurrentUserId;
 import hu.dncs.tracker.idempotency.api.web.Idempotent;
@@ -20,8 +20,8 @@ class ChoreSuggestionController {
     record Request(@Size(max = 2000) String description, @NotBlank @Size(max = 100) String timeZoneIdentifier, @Valid Photo photo) {}
     @PostMapping
     @Idempotent("chore.suggest")
-    ChoreSuggestion suggest(@PathVariable UUID householdId, @CurrentUserId UUID userId, @Valid @RequestBody Request request) {
-        return suggest.execute(householdId, userId, request.description(), request.timeZoneIdentifier(),
-                request.photo() == null ? null : request.photo().data());
+    ChoreSuggestionResponse suggest(@PathVariable UUID householdId, @CurrentUserId UUID userId, @Valid @RequestBody Request request) {
+        return ChoreSuggestionResponse.from(suggest.execute(householdId, userId, request.description(),
+                request.timeZoneIdentifier(), request.photo() == null ? null : request.photo().data()));
     }
 }

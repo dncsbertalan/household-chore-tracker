@@ -8,44 +8,78 @@
 import Foundation
 import Observation
 
+/// A household's screen: the household and its chores come from the shared store, so a screen pushed again shows
+/// them right away. Also used by the household's all-chores screen.
 @Observable
 @MainActor
 final class HouseholdDetailViewModel {
-    private(set) var household: HouseholdResponse?
-    private(set) var isLoading = false
     /// Set when the household was deleted or the user lost access to it.
     private(set) var isGone = false
     var errorMessage: String?
-    private(set) var chores: [ChoreResponse] = []
-    private(set) var isLoadingChores = false
     private(set) var choresErrorMessage: String?
+
+    @ObservationIgnored let householdId: UUID
+    @ObservationIgnored private let store: DataStore
     @ObservationIgnored private let choreRepository: any ChoreRepositoryProtocol
+    /// Completes and starts chores while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
 
-    @ObservationIgnored
-    private let householdRepository: any HouseholdRepositoryProtocol
-
-    @ObservationIgnored private let householdId: UUID
-    
-    init(householdId: UUID, householdRepository: any HouseholdRepositoryProtocol, choreRepository: any ChoreRepositoryProtocol) {
-        self.choreRepository = choreRepository
+    init(householdId: UUID, store: DataStore, choreRepository: any ChoreRepositoryProtocol,
+         offline: OfflineChoreActions? = nil) {
         self.householdId = householdId
-        self.householdRepository = householdRepository
+        self.store = store
+        self.choreRepository = choreRepository
+        self.offline = offline
     }
 
-    func load() async {
-        await loadHousehold()
-        await loadChores()
+    var household: HouseholdResponse? { store.households.value(for: householdId) }
+    var chores: [ChoreResponse] { store.householdChores.value(for: householdId) ?? [] }
+
+    /// The household as the households list knows it, so the title and toolbar are right before the full household loads.
+    private var summary: HouseholdSummaryResponse? {
+        store.householdSummaries.value(for: .all)?.first { $0.id == householdId }
+    }
+    var title: String { household?.name ?? summary?.name ?? "" }
+
+    /// The user's permissions here, from the household or, until it loads, from the households list.
+    func permissions(userId: UUID?) -> [HouseholdPermission] {
+        household?.me.householdRole.permissions
+            ?? summary?.members.first { $0.userId == userId }?.householdRole.permissions ?? []
+    }
+    var isLoading: Bool { store.households.isLoading(householdId) }
+    var isLoadingChores: Bool { store.householdChores.isLoading(householdId) }
+    /// Change when the household or its chores go stale; screens key their refresh tasks on them.
+    var householdToken: Int { store.households.token(for: householdId) }
+    var choresToken: Int { store.householdChores.token(for: householdId) }
+
+    /// Brings the household and its chores up to date. `force` skips the cache, for pull to refresh.
+    func load(force: Bool = false) async {
+        async let household: Void = loadHousehold(force: force)
+        async let chores: Void = loadChores(force: force)
+        _ = await (household, chores)
     }
 
-    func loadChores() async {
-        guard !isLoadingChores else { return }
-        isLoadingChores = true
-        choresErrorMessage = nil
-        defer { isLoadingChores = false }
+    func loadHousehold(force: Bool = false) async {
+        let hadHousehold = household != nil
+        errorMessage = nil
         do {
-            let response = try await choreRepository.getAll(householdId: householdId)
-            try Task.checkCancellation()
-            chores = response
+            if force { try await store.households.refresh(householdId) } else { try await store.households.ensureFresh(householdId) }
+        } catch is CancellationError {
+        } catch {
+            guard !Task.isCancelled else { return }
+            switch error {
+            case APIError.forbidden where hadHousehold, APIError.notFound where hadHousehold:
+                store.removeHousehold(householdId)
+                isGone = true
+            default: errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func loadChores(force: Bool = false) async {
+        choresErrorMessage = nil
+        do {
+            if force { try await store.householdChores.refresh(householdId) } else { try await store.householdChores.ensureFresh(householdId) }
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
@@ -62,6 +96,13 @@ final class HouseholdDetailViewModel {
     func act(on chore: ChoreResponse) async {
         guard acting.insert(chore.id).inserted else { return }
         defer { acting.remove(chore.id) }
+
+        if let offline, offline.isOffline {
+            await offline.act(on: chore)
+            successCount += 1
+            return
+        }
+
         do {
             let result: ChoreResponse
             if chore.actions?.canCreateOccurrence == true {
@@ -71,7 +112,7 @@ final class HouseholdDetailViewModel {
                 result = try await choreRepository.perform(choreId: chore.id, action: .complete(occurrence.id), request: request,
                                                            idempotencyKey: UUID())
             } else { return }
-            if let index = chores.firstIndex(where: { $0.id == chore.id }) { chores[index] = result }
+            store.apply(result)
             successCount += 1
         } catch { actionErrorMessage = error.localizedDescription }
     }
@@ -81,7 +122,7 @@ final class HouseholdDetailViewModel {
         defer { acting.remove(chore.id) }
         do {
             try await choreRepository.delete(choreId: chore.id, version: chore.version, idempotencyKey: UUID())
-            chores.removeAll { $0.id == chore.id }
+            store.removeChore(chore.id)
             successCount += 1
             return true
         } catch {
@@ -97,35 +138,45 @@ final class HouseholdDetailViewModel {
         }
     }
 
-    /// Chores ordered like the Chores tab: overdue first, finished ones last.
-    func sortedChores(now: Date = .now) -> [ChoreResponse] {
-        let order = Dictionary(uniqueKeysWithValues: ChoreSection.allCases.enumerated().map { ($1, $0) })
-        return chores.sorted { lhs, rhs in
-            let left = lhs.section(at: now).flatMap { order[$0] } ?? .max
-            let right = rhs.section(at: now).flatMap { order[$0] } ?? .max
-            if left != right { return left < right }
-            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
-        }
+    /// Chores still to do, grouped and ordered like the Chores tab.
+    func activeSections(filter: HouseholdChoreFilter = .all, now: Date = .now) -> [(section: ChoreSection, items: [ChoreResponse])] {
+        HouseholdChoreGrouping.activeSections(chores, filter: filter, me: household?.me.id, now: now)
     }
 
-    private func loadHousehold() async {
-        guard !isLoading else { return }
-        isLoading = true
-        errorMessage = nil
-        
-        defer { isLoading = false }
-        
+    // MARK: Finished chores
+
+    /// Approved completions in this household, newest first, loaded a page at a time.
+    private(set) var completions: [ChoreHistoryEntryResponse] = []
+    private(set) var isLoadingCompletions = false
+    private(set) var hasMoreCompletions = true
+    private(set) var completionsErrorMessage: String?
+    @ObservationIgnored private var completionsPage = 0
+    @ObservationIgnored private static let completionsPageSize = 50
+
+    /// Loads the first page again, or the next one when `more` is set.
+    func loadCompletions(more: Bool = false) async {
+        guard !isLoadingCompletions, !more || hasMoreCompletions else { return }
+        isLoadingCompletions = true
+        completionsErrorMessage = nil
+        defer { isLoadingCompletions = false }
+        let page = more ? completionsPage + 1 : 0
         do {
-            let response = try await householdRepository.get(householdId: householdId)
+            let fetched = try await choreRepository.history(choreId: nil, householdId: householdId, page: page)
             try Task.checkCancellation()
-            household = response
+            // The server already narrows to this household; filtering again keeps older servers from mixing households in.
+            let entries = fetched.filter { $0.householdId == householdId }
+            if more {
+                let known = Set(completions.map(\.id))
+                completions += entries.filter { !known.contains($0.id) }
+            } else {
+                completions = entries
+            }
+            completionsPage = page
+            hasMoreCompletions = fetched.count >= Self.completionsPageSize
         } catch is CancellationError {
         } catch {
             guard !Task.isCancelled else { return }
-            switch error {
-            case APIError.forbidden where household != nil, APIError.notFound where household != nil: isGone = true
-            default: errorMessage = error.localizedDescription
-            }
+            completionsErrorMessage = error.localizedDescription
         }
     }
 }

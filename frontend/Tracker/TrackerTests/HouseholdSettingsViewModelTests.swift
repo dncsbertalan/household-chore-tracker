@@ -5,7 +5,9 @@ import XCTest
 final class HouseholdSettingsViewModelTests: XCTestCase {
     func testActionsFollowTheRoleAndOnlyPendingInvitationsAreListed() async {
         let households = SettingsHouseholdRepository(permissions: [.memberInvite])
-        let viewModel = HouseholdSettingsViewModel(householdId: households.household.id, repository: households,
+        let viewModel = HouseholdSettingsViewModel(householdId: households.household.id,
+                                                   store: .preview(households: households, invitations: SettingsInvitationRepository()),
+                                                   repository: households,
                                                    invitationRepository: SettingsInvitationRepository())
         await viewModel.load()
         XCTAssertFalse(viewModel.canEdit)
@@ -21,7 +23,9 @@ final class HouseholdSettingsViewModelTests: XCTestCase {
 
     func testDeleteSendsTheConfirmedVersionAndLeaveExplainsAConflict() async {
         let households = SettingsHouseholdRepository(permissions: HouseholdPermission.allCases, failsLeave: true)
-        let viewModel = HouseholdSettingsViewModel(householdId: households.household.id, repository: households,
+        let viewModel = HouseholdSettingsViewModel(householdId: households.household.id,
+                                                   store: .preview(households: households, invitations: SettingsInvitationRepository()),
+                                                   repository: households,
                                                    invitationRepository: SettingsInvitationRepository())
         await viewModel.load()
         XCTAssertTrue(viewModel.canSave(name: "Renamed", description: ""))
@@ -36,7 +40,7 @@ final class HouseholdSettingsViewModelTests: XCTestCase {
     }
 
     func testRolesStillHeldByMembersCannotBeDeleted() async {
-        let viewModel = HouseholdRolesViewModel(householdId: PreviewHouseholdRepository.mockedData[0].id,
+        let viewModel = HouseholdRolesViewModel(householdId: PreviewHouseholdRepository.mockedData[0].id, store: .preview(),
                                                 repository: PreviewHouseholdRoleRepository())
         await viewModel.load()
         let held = viewModel.roles[0]
