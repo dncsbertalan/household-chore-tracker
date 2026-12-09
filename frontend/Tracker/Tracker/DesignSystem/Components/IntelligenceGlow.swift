@@ -9,6 +9,17 @@ extension Theme.Colors {
     ]
 }
 
+/// A soft rainbow wash fading down from the top of an assistant screen; place it with `.background(alignment: .top)`.
+struct IntelligenceBackdrop: View {
+    var body: some View {
+        LinearGradient(colors: Theme.Colors.intelligence.map { $0.opacity(0.18) }, startPoint: .topLeading, endPoint: .topTrailing)
+            .frame(height: 320)
+            .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+}
+
 /// A rainbow that runs around the edge of a rounded shape, like Apple's Image Playground.
 /// Only the edge is colored: the content inside stays readable.
 private struct IntelligenceGlow: ViewModifier {

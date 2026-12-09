@@ -53,6 +53,7 @@ struct ChoreAssistanceView: View {
             .animation(.smooth(duration: 0.45), value: viewModel.suggestion?.title)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(alignment: .top) { IntelligenceBackdrop() }
         .background(Theme.Colors.groupedBackground)
         .safeAreaBar(edge: .bottom) { actions }
         .navigationTitle("Create with help")

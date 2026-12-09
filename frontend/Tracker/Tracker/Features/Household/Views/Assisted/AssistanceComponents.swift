@@ -80,9 +80,7 @@ struct AssistanceProgress: View {
         HStack(spacing: Theme.Spacing.xs) {
             ForEach(0..<count, id: \.self) { index in
                 Capsule()
-                    .fill(index <= current ? AnyShapeStyle(LinearGradient(colors: Theme.Colors.intelligence,
-                                                                             startPoint: .leading, endPoint: .trailing))
-                                           : AnyShapeStyle(Theme.Colors.fill))
+                    .fill(index <= current ? Theme.Colors.intelligence[0] : Theme.Colors.fill)
                     .frame(width: index == current ? 28 : 14, height: 6)
             }
         }

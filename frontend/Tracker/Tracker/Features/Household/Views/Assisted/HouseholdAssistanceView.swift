@@ -45,7 +45,7 @@ struct HouseholdAssistanceView: View {
                     removal: .move(edge: isMovingForward ? .leading : .trailing).combined(with: .opacity)))
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(alignment: .top) { backdrop }
+        .background(alignment: .top) { IntelligenceBackdrop() }
         .background(Theme.Colors.groupedBackground)
         .safeAreaBar(edge: .bottom) { actions }
         .navigationTitle(step == .review ? "Review household" : "")
@@ -98,14 +98,6 @@ struct HouseholdAssistanceView: View {
     }
 
     /// A soft wash of the assistant's colors behind the top of every step.
-    private var backdrop: some View {
-        LinearGradient(colors: Theme.Colors.intelligence.map { $0.opacity(0.18) }, startPoint: .topLeading, endPoint: .topTrailing)
-            .frame(height: 320)
-            .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-    }
-
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: Theme.Spacing.md) {
