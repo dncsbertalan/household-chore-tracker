@@ -79,7 +79,8 @@ class ChoreController {
     }
 
     private ChoreActionCommand action(ChoreActionRequest request) {
-        return new ChoreActionCommand(request.version(), request.occurrenceVersion(), request.completionVersion());
+        return new ChoreActionCommand(request.version(), request.occurrenceVersion(), request.completionVersion(),
+                request.completedAt());
     }
 
     @PutMapping("/{id}")

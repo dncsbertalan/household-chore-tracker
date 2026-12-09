@@ -25,11 +25,16 @@ final class DataStore {
     /// Invitations a household sent, by household id.
     let sentInvitations: DataCache<UUID, [HouseholdInvitationResponse]>
 
+    /// Whether the server can be reached; while it can't, the caches serve what they have without fetching.
+    let connectivity: Connectivity
+
     init(households householdRepository: any HouseholdRepositoryProtocol,
          chores choreRepository: any ChoreRepositoryProtocol,
          invitations invitationRepository: any HouseholdInvitationRepositoryProtocol,
          roles roleRepository: any HouseholdRoleRepositoryProtocol,
+         connectivity: Connectivity? = nil,
          now: @escaping () -> Date = Date.init) {
+        self.connectivity = connectivity ?? Connectivity()
         households = DataCache(now: now, merge: { $1.version >= $0.version ? $1 : $0 }) {
             try await householdRepository.get(householdId: $0)
         }
@@ -42,6 +47,16 @@ final class DataStore {
         }
         invitationInbox = DataCache(now: now) { _ in try await invitationRepository.getAllCurrentlyActive() }
         sentInvitations = DataCache(now: now) { try await invitationRepository.getAll(householdId: $0) }
+
+        let isReachable = { [connectivity = self.connectivity] in connectivity.isOnline }
+        households.isReachable = isReachable
+        householdSummaries.isReachable = isReachable
+        roles.isReachable = isReachable
+        householdChores.isReachable = isReachable
+        choreOverview.isReachable = isReachable
+        choreSummaries.isReachable = isReachable
+        invitationInbox.isReachable = isReachable
+        sentInvitations.isReachable = isReachable
     }
 
     // MARK: Writing changes
@@ -60,6 +75,19 @@ final class DataStore {
                 summary = ChoreSummaryResponse(chore: chore, recent: summary.recent, total: summary.total)
             }
         }
+    }
+
+    /// Adds a chore the lists don't have yet, such as one created offline. A chore already listed is updated instead.
+    func insert(_ chore: ChoreResponse) {
+        let add: (inout [ChoreResponse]) -> Void = { list in
+            if let index = list.firstIndex(where: { $0.id == chore.id }) {
+                list[index] = chore
+            } else {
+                list.append(chore)
+            }
+        }
+        householdChores.update(chore.householdId, add)
+        choreOverview.update(.all, add)
     }
 
     func removeChore(_ id: UUID) {

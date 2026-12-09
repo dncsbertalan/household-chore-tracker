@@ -48,7 +48,6 @@ struct HouseholdDetailView: View {
         .listSectionSpacing(Theme.Spacing.xl)
         .animation(.default, value: viewModel.chores.map(\.id))
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.inline)
         .smoothScrollEdges()
         .overlay {
             if viewModel.isLoading && viewModel.household == nil { ProgressView() }
@@ -60,7 +59,9 @@ struct HouseholdDetailView: View {
                     Menu {
                         if let household = viewModel.household {
                             Button("Create manually", systemImage: "square.and.pencil") { router.present(.createChore(household: household)) }
+                            // The assistant needs the server; a chore made by hand is saved offline and synced later.
                             Button("Create with help", systemImage: "sparkles") { router.present(.assistedChore(household: household)) }
+                                .disabled(!appState.isOnline)
                         }
                     } label: {
                         Label("Create chore", systemImage: "plus")
@@ -74,6 +75,7 @@ struct HouseholdDetailView: View {
                 Button { router.navigate(to: .householdSettings(viewModel.householdId)) } label: {
                     Label("Household settings", systemImage: "ellipsis")
                 }
+                .disabled(!appState.isOnline)
                 .accessibilityIdentifier("householdSettings")
             }
         }
@@ -153,7 +155,7 @@ struct HouseholdDetailView: View {
                         ChoreRow(chore: chore, isActing: viewModel.acting.contains(chore.id))
                     }
                     .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
-                                     isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
+                                     isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                      onQuickAction: { Task { await viewModel.act(on: chore) } },
                                      onEdit: { editing = chore },
                                      onDelete: { deleting = chore })
@@ -215,10 +217,13 @@ struct HouseholdDetailView: View {
                         Image(systemName: "sparkles").foregroundStyle(.white)
                     }
                 }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .padding(.top, Theme.Spacing.xs)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .padding(.top, Theme.Spacing.xs)
+                .disabled(!appState.isOnline)
+
+                if !appState.isOnline { OfflineFootnote() }
             }
         }
         .frame(maxWidth: .infinity)

@@ -49,6 +49,7 @@ struct HouseholdListView: View {
                     Label("invitation.list.inbox", systemImage: "tray")
                 }
                 .badge(viewModel.householdInvitations.count)
+                .disabled(!appState.isOnline)
                 .accessibilityIdentifier("invitationInbox")
             }
             
@@ -59,8 +60,13 @@ struct HouseholdListView: View {
                 } label: {
                     Label("household.create", systemImage: "plus")
                 }
+                // Households are made and joined on the server.
+                .disabled(!appState.isOnline)
                 .accessibilityIdentifier("addHousehold")
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            OfflineStatusPill(isOnline: appState.isOnline, pendingCount: container.offlineSync.pendingCount)
         }
         .task(id: viewModel.summariesToken) {
             await viewModel.loadSummaries()

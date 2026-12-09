@@ -16,7 +16,8 @@ struct CurrentUserWrapperView: View {
             viewModel: CurrentUserViewModel(
                 userRepository: container.currentUserRepository,
                 authService: container.authService,
-                appState: appState
+                appState: appState,
+                offlineSync: container.offlineSync
             )
         )
     }

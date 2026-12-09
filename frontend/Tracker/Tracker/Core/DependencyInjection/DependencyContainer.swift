@@ -18,6 +18,10 @@ final class DependencyContainer {
     let serverEvents: ServerEventCoordinator
     /// Shared copy of fetched households, chores and invitations.
     let store: DataStore
+    /// Saved data and the outbox of changes made offline, for the signed-in user.
+    let offlineSync: OfflineSync
+    /// Completing, starting and creating chores while offline.
+    let offlineChoreActions: OfflineChoreActions
     let avatarImages: AvatarImageCache
     let apiClient: APIClient
     let householdRepository: any HouseholdRepositoryProtocol
@@ -68,6 +72,8 @@ final class DependencyContainer {
             ?? CurrentUserRepository(apiClient: resolvedAPIClient)
         self.store = DataStore(households: self.householdRepository, chores: self.choreRepository,
                                invitations: self.householdInvitationRepository, roles: self.householdRoleRepository)
+        self.offlineSync = OfflineSync(store: store, sender: ChoreMutationSender(repository: self.choreRepository))
+        self.offlineChoreActions = OfflineChoreActions(store: store, sync: offlineSync)
         self.serverEvents = ServerEventCoordinator(transport: socket, notifications: notifications,
                                                    chores: self.choreRepository, invitations: self.householdInvitationRepository,
                                                    store: self.store)

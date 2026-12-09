@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct HouseholdSummaryResponse: Decodable, Identifiable, Sendable {
+nonisolated struct HouseholdSummaryResponse: Codable, Identifiable, Sendable {
     let householdId: UUID
     let name: String
     let description: String?

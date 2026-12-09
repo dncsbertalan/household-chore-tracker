@@ -33,10 +33,14 @@ final class ChoreDetailViewModel {
     @ObservationIgnored private var startVersion: Int64?
     @ObservationIgnored private var startKey = UUID()
 
-    init(choreId: UUID, store: DataStore, repository: any ChoreRepositoryProtocol) {
+    /// Completes and starts the chore while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
+
+    init(choreId: UUID, store: DataStore, repository: any ChoreRepositoryProtocol, offline: OfflineChoreActions? = nil) {
         self.store = store
         self.choreId = choreId
         self.repository = repository
+        self.offline = offline
     }
 
     private var summary: ChoreSummaryResponse? { store.choreSummaries.value(for: choreId) }
@@ -87,6 +91,13 @@ final class ChoreDetailViewModel {
         isStarting = true
         errorMessage = nil
         defer { finishMutation() }
+        if let offline, offline.isOffline {
+            await offline.start(chore)
+            notice = "Chore started"
+            mutationCount += 1
+            return
+        }
+
         if startVersion != chore.version { startVersion = chore.version; startKey = UUID() }
         do {
             store.apply(try await repository.startOccurrence(choreId: choreId, version: chore.version, idempotencyKey: startKey))
@@ -109,6 +120,17 @@ final class ChoreDetailViewModel {
         case .reject(let id):
             guard chore.actions?.canReject == true, id == chore.pendingCompletion?.id else { return }
         }
+        // Completing works offline through the outbox; reviews need the server.
+        if let offline, offline.isOffline {
+            guard case .complete = action else { return }
+            isActing = true
+            defer { finishMutation() }
+            await offline.complete(chore)
+            notice = "Saved. It will sync when you're back online."
+            mutationCount += 1
+            return
+        }
+
         let request = ChoreActionRequest(version: chore.version, occurrenceVersion: chore.occurrence?.version,
                                          completionVersion: chore.pendingCompletion?.version)
         isActing = true

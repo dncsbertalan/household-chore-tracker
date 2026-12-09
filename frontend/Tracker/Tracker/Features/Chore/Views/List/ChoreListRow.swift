@@ -16,7 +16,7 @@ struct ChoreListRow: View {
             ChoreRow(chore: chore, section: section, householdName: householdName,
                      isActing: viewModel.acting.contains(chore.id))
         }
-        .choreRowActions(permissions, isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
+        .choreRowActions(permissions, isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                          onQuickAction: { Task { await viewModel.act(on: chore) } },
                          onEdit: { editing = chore },
                          onDelete: { deleting = chore })

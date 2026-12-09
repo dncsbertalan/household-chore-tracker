@@ -1,9 +1,11 @@
 import Foundation
 
-nonisolated struct ChoreActionRequest: Encodable, Sendable {
+nonisolated struct ChoreActionRequest: Codable, Sendable, Equatable {
     let version: Int64
     let occurrenceVersion: Int64?
     let completionVersion: Int64?
+    /// When a completion recorded offline actually happened; nil means now.
+    var completedAt: Date? = nil
 }
 
 nonisolated enum ChoreAction: Sendable {

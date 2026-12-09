@@ -26,9 +26,13 @@ final class ServerEventCoordinator {
     func monitorNetwork(for state: AppState) {
         guard !monitoring else { return }
         monitoring = true
+        let connectivity = store.connectivity
         monitor.pathUpdateHandler = { @Sendable path in
             let online = path.status == .satisfied
-            Task { @MainActor in state.isOnline = online }
+            Task { @MainActor in
+                connectivity.isOnline = online
+                state.isOnline = online
+            }
         }
         monitor.start(queue: DispatchQueue(label: "tracker.network"))
     }

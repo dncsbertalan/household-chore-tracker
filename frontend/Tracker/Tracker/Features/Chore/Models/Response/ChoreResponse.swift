@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
+nonisolated struct ChoreResponse: Codable, Identifiable, Sendable {
     let choreId: UUID
     let householdId: UUID
     let title: String
@@ -19,7 +19,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     var id: UUID { choreId }
     var isOnDemand: Bool { schedule?.scheduleType == "ON_DEMAND" }
 
-    struct Schedule: Decodable, Sendable {
+    struct Schedule: Codable, Sendable {
         let scheduleType: String
         let recurrenceUnit: ChoreRecurrenceUnit?
         let recurrenceInterval: Int
@@ -27,7 +27,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
         var startsAt: Date?
         var timeZoneIdentifier: String = "UTC"
     }
-    struct Occurrence: Decodable, Identifiable, Sendable {
+    struct Occurrence: Codable, Identifiable, Sendable {
         let choreOccurrenceId: UUID
         var title: String?
         var assignedMemberIds: [UUID]?
@@ -39,7 +39,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
         var version: Int64 = 0
         var id: UUID { choreOccurrenceId }
     }
-    enum Status: String, Decodable, Sendable {
+    enum Status: String, Codable, Sendable {
         case pending = "PENDING", inProgress = "IN_PROGRESS", awaitingApproval = "AWAITING_APPROVAL"
         case completed = "COMPLETED", skipped = "SKIPPED", cancelled = "CANCELLED"
         var label: String {
@@ -53,7 +53,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
             }
         }
     }
-    struct Completion: Decodable, Identifiable, Sendable {
+    struct Completion: Codable, Identifiable, Sendable {
         let choreCompletionId: UUID
         let choreOccurrenceId: UUID
         var submittedAt: Date?
@@ -64,7 +64,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
         let version: Int64
         var id: UUID { choreCompletionId }
     }
-    struct Approval: Decodable, Sendable {
+    struct Approval: Codable, Sendable {
         let reviewedByHouseholdMemberId: UUID
         var reviewedAt: Date?
         let decision: String
@@ -72,7 +72,7 @@ nonisolated struct ChoreResponse: Decodable, Identifiable, Sendable {
     var pendingCompletion: Completion? {
         completions?.first { $0.choreOccurrenceId == occurrence?.id && $0.status == "AWAITING_APPROVAL" }
     }
-    struct Actions: Decodable, Sendable {
+    struct Actions: Codable, Sendable {
         let canCreateOccurrence: Bool
         var canComplete = false
         var canApprove = false

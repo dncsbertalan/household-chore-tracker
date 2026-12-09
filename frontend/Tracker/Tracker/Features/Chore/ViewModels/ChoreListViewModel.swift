@@ -47,6 +47,13 @@ final class ChoreListViewModel {
     func act(on chore: ChoreResponse) async {
         guard acting.insert(chore.id).inserted else { return }
         defer { acting.remove(chore.id) }
+
+        if let offline, offline.isOffline {
+            await offline.act(on: chore)
+            successCount += 1
+            return
+        }
+
         let key = retryKeys[chore.id].flatMap { $0.0 == chore.version ? $0.1 : nil } ?? UUID()
         retryKeys[chore.id] = (chore.version, key)
         do {
@@ -104,10 +111,13 @@ final class ChoreListViewModel {
     var errorMessage: String?
     @ObservationIgnored private let repository: any ChoreRepositoryProtocol
     @ObservationIgnored private let store: DataStore
+    /// Completes and starts chores while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
 
-    init(store: DataStore, repository: any ChoreRepositoryProtocol) {
+    init(store: DataStore, repository: any ChoreRepositoryProtocol, offline: OfflineChoreActions? = nil) {
         self.store = store
         self.repository = repository
+        self.offline = offline
     }
 
     /// Brings the user's chores and households up to date. `force` skips the cache, for pull to refresh.

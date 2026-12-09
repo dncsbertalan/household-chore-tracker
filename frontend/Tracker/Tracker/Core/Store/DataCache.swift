@@ -7,6 +7,10 @@ import Observation
 /// fetched again when it is missing, marked stale, or older than `maxAge`. Requests for the same key share one fetch.
 /// `invalidate(_:)` marks an entry stale and changes its `token(for:)`, so a screen that keys its `.task(id:)` on the
 /// token refreshes while it is on screen; entries nobody shows are refreshed the next time they are needed.
+///
+/// While offline (`isReachable` returns false) nothing is fetched: cached values are served as they are, and a key
+/// with nothing cached fails with `APIError.noInternet`. `onChange` reports every write, so a persistence layer can
+/// keep a copy on disk; `restore(_:for:fetchedAt:)` brings such a copy back as a stale entry.
 @Observable
 @MainActor
 final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
@@ -29,6 +33,10 @@ final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
     @ObservationIgnored private var inFlight: [Key: Task<Value, any Error>] = [:]
     /// Bumped by `clear()`, so a fetch that started before it can't write into the emptied cache.
     @ObservationIgnored private var generation = 0
+    /// Whether the server can be reached; when it can't, cached values are served without fetching.
+    @ObservationIgnored var isReachable: () -> Bool = { true }
+    /// Called after a value is written (nil when it was removed), for example to save it to disk.
+    @ObservationIgnored var onChange: ((Key, Value?) -> Void)?
 
     init(maxAge: TimeInterval = 60, now: @escaping () -> Date = Date.init,
          merge: @escaping (_ cached: Value, _ incoming: Value) -> Value = { _, incoming in incoming },
@@ -59,6 +67,10 @@ final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
     @discardableResult
     func refresh(_ key: Key) async throws -> Value {
         if let running = inFlight[key] { return try await running.value }
+        guard isReachable() else {
+            if let value = entries[key]?.value { return value }
+            throw APIError.noInternet
+        }
         let generation = generation
         let startToken = token(for: key)
         let task = Task { try await fetch(key) }
@@ -83,6 +95,7 @@ final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
         guard var value = entries[key]?.value else { return }
         change(&value)
         entries[key]?.value = value
+        onChange?(key, value)
     }
 
     /// Changes every cached value, for example to drop a deleted item from all lists.
@@ -94,6 +107,18 @@ final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
         inFlight[key]?.cancel()
         inFlight[key] = nil
         entries[key] = nil
+        onChange?(key, nil)
+    }
+
+    /// Brings back a value saved earlier, such as a copy from disk at launch. It counts as stale, so it is shown
+    /// right away and fetched again as soon as the server can be reached. A value already in memory is kept.
+    func restore(_ value: Value, for key: Key, fetchedAt: Date) {
+        guard entries[key]?.value == nil else { return }
+        var entry = entries[key] ?? Entry()
+        entry.value = value
+        entry.fetchedAt = fetchedAt
+        entry.isStale = true
+        entries[key] = entry
     }
 
     /// Marks the entry stale. Screens showing it refresh through its token.
@@ -121,6 +146,7 @@ final class DataCache<Key: Hashable & Sendable, Value: Sendable> {
         entry.fetchedAt = now()
         entry.isStale = false
         entries[key] = entry
+        onChange?(key, merged)
         return merged
     }
 }

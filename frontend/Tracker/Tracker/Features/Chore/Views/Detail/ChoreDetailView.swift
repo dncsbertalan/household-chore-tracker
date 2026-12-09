@@ -76,13 +76,15 @@ struct ChoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
                 ChoreDetailHeader(detail: detail, householdName: viewModel.household?.name)
+                if container.offlineSync.isPending(detail.chore.id) { SyncPendingBadge() }
                 if let submission = detail.chore.pendingCompletion ?? detail.rejection {
                     ChoreReviewPanel(submission: submission, household: viewModel.household, chore: detail.chore)
                 }
                 ChoreFactsRow(detail: detail, lastCompletedAt: viewModel.recent.first?.submittedAt,
                               completionCount: viewModel.total)
                 ChoreAssigneesSection(memberIds: assignedMemberIds(detail), household: viewModel.household,
-                                      choreMembers: detail.chore.assignedMembers, canAssign: viewModel.canAssignMembers,
+                                      choreMembers: detail.chore.assignedMembers,
+                                      canAssign: viewModel.canAssignMembers && appState.isOnline,
                                       onChangeAssignees: { isAssigning = true })
                 if let description = detail.chore.description, !description.isEmpty {
                     TitledSection("Description") {
@@ -143,7 +145,8 @@ struct ChoreDetailView: View {
         )
         if menu.hasEntries {
             ToolbarItem(placement: .topBarTrailing) {
-                menu.disabled(viewModel.isBusy)
+                // Editing, reassigning, deleting and the full history need the server.
+                menu.disabled(viewModel.isBusy || !appState.isOnline)
             }
         }
     }

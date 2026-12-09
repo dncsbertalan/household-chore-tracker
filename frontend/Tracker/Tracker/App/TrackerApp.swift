@@ -40,6 +40,10 @@ struct TrackerApp: App {
                 .background(NotificationPresenter(manager: container.notifications))
                 .onChange(of: lifecycle, initial: true) {
                     container.serverEvents.update(state: appState, foreground: phase == .active)
+                    Task { await container.offlineSync.update(state: appState, tokenStore: container.tokenStore) }
+                }
+                .onChange(of: appState.currentUserId) {
+                    if let user = appState.currentUser { container.offlineSync.remember(user) }
                 }
                 .onChange(of: phase) {
                     if phase == .active && appState.isAuthenticated { container.serverEvents.foregrounded() }

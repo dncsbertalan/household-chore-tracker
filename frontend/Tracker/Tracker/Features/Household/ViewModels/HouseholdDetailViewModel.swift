@@ -21,11 +21,15 @@ final class HouseholdDetailViewModel {
     @ObservationIgnored let householdId: UUID
     @ObservationIgnored private let store: DataStore
     @ObservationIgnored private let choreRepository: any ChoreRepositoryProtocol
+    /// Completes and starts chores while offline; nil where offline changes aren't supported, such as previews.
+    @ObservationIgnored private let offline: OfflineChoreActions?
 
-    init(householdId: UUID, store: DataStore, choreRepository: any ChoreRepositoryProtocol) {
+    init(householdId: UUID, store: DataStore, choreRepository: any ChoreRepositoryProtocol,
+         offline: OfflineChoreActions? = nil) {
         self.householdId = householdId
         self.store = store
         self.choreRepository = choreRepository
+        self.offline = offline
     }
 
     var household: HouseholdResponse? { store.households.value(for: householdId) }
@@ -92,6 +96,13 @@ final class HouseholdDetailViewModel {
     func act(on chore: ChoreResponse) async {
         guard acting.insert(chore.id).inserted else { return }
         defer { acting.remove(chore.id) }
+
+        if let offline, offline.isOffline {
+            await offline.act(on: chore)
+            successCount += 1
+            return
+        }
+
         do {
             let result: ChoreResponse
             if chore.actions?.canCreateOccurrence == true {

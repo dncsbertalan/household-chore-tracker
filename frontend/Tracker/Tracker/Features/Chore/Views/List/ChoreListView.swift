@@ -15,6 +15,7 @@ struct ChoreListView: View {
         TimelineView(.periodic(from: .now, by: 60)) { clock in
             let groups = viewModel.sections(now: clock.date, userId: appState.currentUserId)
             List {
+                SyncNoticeSection(notices: container.offlineSync.notices, onDismiss: container.offlineSync.dismiss)
                 ForEach(groups, id: \.section) { group in
                     Section {
                         ForEach(Array(group.items.prefix(Self.maxChoresPerSection))) { chore in
@@ -69,13 +70,7 @@ struct ChoreListView: View {
         }
         .refreshable { await viewModel.load(force: true) }
         .safeAreaInset(edge: .bottom) {
-            if !appState.isOnline && !viewModel.chores.isEmpty {
-                Label("Offline · Showing saved chores", systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(Theme.Spacing.sm)
-                    .background(.regularMaterial, in: Capsule())
-            }
+            OfflineStatusPill(isOnline: appState.isOnline, pendingCount: container.offlineSync.pendingCount)
         }
         .sensoryFeedback(.success, trigger: viewModel.successCount)
         .choreMutations(editing: $editing, deleting: $deleting, household: viewModel.household(_:),

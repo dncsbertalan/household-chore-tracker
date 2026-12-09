@@ -15,6 +15,9 @@ struct ChoreDetailActions: View {
     let onAction: (ChoreDetailAction) -> Void
 
     private var actions: [ChoreDetailAction] { detail.actions(requestedApproval: requestedApproval) }
+    /// Starting and completing work offline; reviews wait for the connection.
+    private func isAvailable(_ action: ChoreDetailAction) -> Bool { isOnline || action.worksOffline }
+    private var hasBlockedAction: Bool { actions.contains { !isAvailable($0) } }
     private var pending: ChoreResponse.Completion? { detail.chore.pendingCompletion }
 
     /// The user could act, but the current occurrence belongs to someone else.
@@ -28,7 +31,7 @@ struct ChoreDetailActions: View {
 
     /// Whether there is any text to show above the buttons.
     private var hasInfo: Bool {
-        notice != nil || !isOnline || requestedApproval != nil || pending != nil || isAssignedElsewhere || requiresApproval
+        notice != nil || hasBlockedAction || requestedApproval != nil || pending != nil || isAssignedElsewhere || requiresApproval
     }
 
     var body: some View {
@@ -37,7 +40,7 @@ struct ChoreDetailActions: View {
                 if hasInfo { info }
                 ForEach(actions, id: \.self) { action in
                     ChoreDetailActionButton(action: action, isRunning: isRunning(action)) { onAction(action) }
-                        .disabled(isBusy || !isOnline)
+                        .disabled(isBusy || !isAvailable(action))
                 }
             }
         }
@@ -49,7 +52,7 @@ struct ChoreDetailActions: View {
             if let notice {
                 ChoreCompletionNotice(notice: notice, chore: detail.chore, onDismiss: onDismissNotice)
             }
-            if !isOnline { Label("Offline", systemImage: "wifi.slash") }
+            if hasBlockedAction { OfflineFootnote() }
             status
             if requiresApproval {
                 Text("Your completion will require approval.")

@@ -90,7 +90,7 @@ struct HouseholdChoreListView: View {
                         ChoreRow(chore: chore, section: group.section, isActing: viewModel.acting.contains(chore.id))
                     }
                     .choreRowActions(ChoreRowPermissions(chore: chore, permissions: permissions),
-                                     isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
+                                     isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                      onQuickAction: { Task { await viewModel.act(on: chore) } },
                                      onEdit: { editing = chore },
                                      onDelete: { deleting = chore })

@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct CurrentUserResponse: Decodable, Identifiable, Sendable {
+nonisolated struct CurrentUserResponse: Codable, Identifiable, Sendable {
     let id: UUID
     let email: String
     var profileImageUrl: URL? = nil

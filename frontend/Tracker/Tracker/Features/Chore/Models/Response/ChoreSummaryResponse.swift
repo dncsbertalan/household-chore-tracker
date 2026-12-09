@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct ChoreSummaryResponse: Decodable, Sendable {
+nonisolated struct ChoreSummaryResponse: Codable, Sendable {
     let chore: ChoreResponse
     let recent: [ChoreHistoryEntryResponse]
     let total: Int

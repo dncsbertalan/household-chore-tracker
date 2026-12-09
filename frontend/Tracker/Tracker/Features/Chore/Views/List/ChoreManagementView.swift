@@ -20,7 +20,7 @@ struct ChoreManagementView: View {
                         }
                         .choreRowActions(ChoreRowPermissions(chore: chore,
                                                              permissions: viewModel.permissions(for: chore, userId: appState.currentUserId)),
-                                         isEnabled: appState.isOnline && !viewModel.acting.contains(chore.id),
+                                         isEnabled: !viewModel.acting.contains(chore.id), isOnline: appState.isOnline,
                                          onQuickAction: { Task { await viewModel.act(on: chore) } },
                                          onEdit: { editing = chore },
                                          onDelete: { deleting = chore })
@@ -64,7 +64,8 @@ struct ChoreManagementView: View {
         }
         .sheet(item: $creationHousehold) { household in
             NavigationStack {
-                CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository),
+                CreateChoreView(viewModel: CreateChoreViewModel(household: household, repository: container.choreRepository,
+                                                                offline: container.offlineChoreActions),
                                 showsCancel: true,
                                 onCreated: {
                                     creationHousehold = nil

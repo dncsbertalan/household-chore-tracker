@@ -9,6 +9,7 @@ struct ChoreRow: View {
     /// Shown when the user belongs to more than one household.
     var householdName: String?
     var isActing = false
+    @Environment(\.container) private var container
 
     var body: some View {
         let state = section ?? chore.section(at: .now)
@@ -67,6 +68,11 @@ struct ChoreRow: View {
             }
             if let householdName {
                 Label(householdName, systemImage: "house")
+            }
+            if container.offlineSync.isPending(chore.id) {
+                Label("Waiting to sync", systemImage: "arrow.triangle.2.circlepath")
+                    .foregroundStyle(Theme.Colors.warning)
+                    .accessibilityIdentifier("syncPending")
             }
         }
         .labelStyle(CompactLabelStyle())

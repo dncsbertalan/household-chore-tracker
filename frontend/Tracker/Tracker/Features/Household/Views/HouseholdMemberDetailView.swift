@@ -9,6 +9,7 @@ import SwiftUI
 
 struct HouseholdMemberDetailView: View {
     @Environment(\.container) private var container
+    @Environment(AppState.self) private var appState
     @State private var showsNicknameEditor = false
     @State private var viewModel: HouseholdMemberDetailViewModel
     private var member: HouseholdMemberResponse { viewModel.member }
@@ -38,7 +39,7 @@ struct HouseholdMemberDetailView: View {
             
             // MARK: Role
             Section {
-                if viewModel.canAssignRole {
+                if viewModel.canAssignRole && appState.isOnline {
                     NavigationLink {
                         HouseholdMemberRolePickerView(viewModel: viewModel)
                     }
@@ -64,7 +65,8 @@ struct HouseholdMemberDetailView: View {
                     }
                     ForEach(chores) { chore in
                         NavigationLink {
-                            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: chore.id, store: container.store, repository: container.choreRepository))
+                            ChoreDetailView(viewModel: ChoreDetailViewModel(choreId: chore.id, store: container.store, repository: container.choreRepository,
+                                                                            offline: container.offlineChoreActions))
                         } label: {
                             ChoreRow(chore: chore)
                         }
@@ -84,7 +86,7 @@ struct HouseholdMemberDetailView: View {
                 Button { showsNicknameEditor = true } label: {
                     Label("Edit nickname", systemImage: "pencil")
                 }
-                .disabled(viewModel.isLoading || viewModel.isSaving)
+                .disabled(viewModel.isLoading || viewModel.isSaving || !appState.isOnline)
             }
         }
         .sheet(isPresented: $showsNicknameEditor) {
@@ -117,4 +119,5 @@ struct HouseholdMemberDetailView: View {
                                   store: DependencyContainer.mock().store, repository: PreviewHouseholdRepository())
     }
     .environment(\.container, DependencyContainer.mock())
+    .environment(AppState())
 }
